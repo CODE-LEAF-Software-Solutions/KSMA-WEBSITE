@@ -30,12 +30,6 @@ const TOPICS = [
     ta: "மாவட்ட குழு உதவி",
   },
   {
-    value: "Aakri Kada Collection Partnership",
-    en: "Aakri Kada Collection Partnership",
-    ml: "ആക്രിക്കട ശേഖരണ പങ്കാളിത്തം",
-    ta: "அக்ரிகடா சேகரிப்பு கூட்டாண்மை",
-  },
-  {
     value: "KSPCB / Licensing Inquiry",
     en: "KSPCB / Licensing Inquiry",
     ml: "KSPCB / ലൈസൻസിംഗ് അന്വേഷണം",
@@ -50,7 +44,6 @@ const TOPICS = [
 ];
 
 export default function Contact({ lang = "en" }) {
-  const [mapOffice, setMapOffice] = useState("hq");
   const [sent, setSent] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -66,9 +59,7 @@ export default function Contact({ lang = "en" }) {
   };
 
   const activeMapUrl =
-    mapOffice === "hq"
-      ? "https://www.openstreetmap.org/export/embed.html?bbox=76.332%2C10.088%2C76.418%2C10.135&layer=mapnik&marker=10.111%2C76.375"
-      : "https://www.openstreetmap.org/export/embed.html?bbox=76.298%2C10.032%2C76.365%2C10.072&layer=mapnik&marker=10.052%2C76.329";
+    "https://www.openstreetmap.org/export/embed.html?bbox=76.332%2C10.088%2C76.418%2C10.135&layer=mapnik&marker=10.111%2C76.375";
 
   return (
     <div className="ks-page">
@@ -154,38 +145,6 @@ export default function Contact({ lang = "en" }) {
                 </p>
               </div>
 
-              <div className="ks-office-card">
-                <div className="ks-office-top">
-                  <span className="ks-office-icon green">
-                    <Users size={18} />
-                  </span>
-                  <span className="ks-tag ks-tag-green">
-                    {tx(lang, "Collection Desk", "ശേഖരണ ഡെസ്ക്", "சேகரிப்பு பிரிவு")}
-                  </span>
-                </div>
-                <h3>
-                  {tx(
-                    lang,
-                    "Aakri Kada Customer Care",
-                    "ആക്രിക്കട കസ്റ്റമർ കെയർ",
-                    "அக்ரிகடா வாடிக்கையாளர் சேவை"
-                  )}
-                </h3>
-                <p>
-                  <MapPin size={13} />{" "}
-                  {tx(lang, KSMA_ORG.aakriAddress, KSMA_ORG.aakriAddressMl, KSMA_ORG.aakriAddressTa)}
-                </p>
-                <p>
-                  <Phone size={13} /> {KSMA_ORG.aakriCareFull}{" "}
-                  <span className="ks-tag ks-tag-green">
-                    {tx(lang, "Active Assistance", "സജീവ സഹായം", "உதவி தயார்")}
-                  </span>
-                </p>
-                <p>
-                  <Mail size={13} /> {KSMA_ORG.aakriEmail}
-                </p>
-              </div>
-
               <div className="ks-wa-card">
                 <div className="ks-wa-copy">
                   <MessageCircle size={20} />
@@ -194,9 +153,9 @@ export default function Contact({ lang = "en" }) {
                     <span>
                       {tx(
                         lang,
-                        "Fast response for scrap yard pickup, compliance & alerts",
-                        "സ്ക്രാപ്പ് ശേഖരണം, നിയമ സഹായം, അറിയിപ്പുകൾ എന്നിവയ്ക്കായി വേഗത്തിലുള്ള മറുപടി",
-                        "ஸ்கிராப் சேகரிப்பு, விதிமுறை & அறிவிப்புகளுக்கு விரைவான பதில்"
+                        "Fast response for membership, compliance & official alerts",
+                        "അംഗത്വം, നിയമ സഹായം, അറിയിപ്പുകൾ എന്നിവയ്ക്കായി വേഗത്തിലുള്ള മറുപടി",
+                        "உறுப்பினர் பதிவு, விதிமுறை & அறிவிப்புகளுக்கு விரைவான பதில்"
                       )}
                     </span>
                   </div>
@@ -349,32 +308,16 @@ export default function Contact({ lang = "en" }) {
                 {tx(lang, "Geographic Reach", "ഭൂമിശാസ്ത്രപരമായ സാന്നിധ്യം", "புவியியல் அணுகல்")}
               </span>
               <h2 className="ks-h2">
-                {tx(lang, "Find Our Offices on Map", "ഞങ്ങളുടെ ഓഫീസുകൾ മാപ്പിൽ കണ്ടെത്തുക", "வரைபடத்தில் எங்கள் அலுவலகங்கள்")}
+                {tx(lang, "Find Our Office on Map", "ഞങ്ങളുടെ ഓഫീസ് മാപ്പിൽ കണ്ടെത്തുക", "வரைபடத்தில் எங்கள் அலுவலகம்")}
               </h2>
               <p className="ks-sub">
                 {tx(
                   lang,
-                  "Central administrative and recycling coordination hubs in Ernakulam District.",
-                  "എറണാകുളം ജില്ലയിലെ പ്രധാന ഭരണപരവും പുനരുപയോഗ ഏകോപന കേന്ദ്രങ്ങളും.",
-                  "எர்ணாகுளம் மாவட்டத்தில் உள்ள மைய நிர்வாக மற்றும் மறுசுழற்சி ஒருங்கிணைப்பு மையங்கள்."
+                  "Central administrative hub in Ernakulam District.",
+                  "എറണാകുളം ജില്ലയിലെ പ്രധാന സംസ്ഥാന ഭരണ കേന്ദ്രം.",
+                  "எர்ணாகுளம் மாவட்டத்தில் உள்ள மைய மாநில நிர்வாக அலுவலகம்."
                 )}
               </p>
-            </div>
-            <div className="ks-pills" style={{ marginBottom: 0 }}>
-              <button
-                type="button"
-                className={`ks-pill${mapOffice === "hq" ? " active" : ""}`}
-                onClick={() => setMapOffice("hq")}
-              >
-                {tx(lang, "KSMA State HQ (Aluva)", "KSMA സംസ്ഥാന ആസ്ഥാനം (ആലുവ)", "KSMA மாநில தலைமையகம் (ஆலுவா)")}
-              </button>
-              <button
-                type="button"
-                className={`ks-pill${mapOffice === "aakri" ? " active" : ""}`}
-                onClick={() => setMapOffice("aakri")}
-              >
-                {tx(lang, "Aakri Kada Hub (Kalamassery)", "ആക്രിക്കട ഹബ് (കളമശ്ശേരി)", "அக்ரிகடா மையம் (களமச்சேரி)")}
-              </button>
             </div>
           </div>
 
@@ -389,14 +332,10 @@ export default function Contact({ lang = "en" }) {
                 <Building2 size={16} color="#0d3867" />
                 <div>
                   <strong>
-                    {mapOffice === "hq"
-                      ? tx(lang, "KSMA State Committee Office", "KSMA സംസ്ഥാന കമ്മിറ്റി ഓഫീസ്", "KSMA மாநில குழு அலுவலகம்")
-                      : tx(lang, "Aakri Kada Coordination Hub", "ആക്രിക്കട ഏകോപന കേന്ദ്രം", "அக்ரிகடா ஒருங்கிணைப்பு மையம்")}
+                    {tx(lang, "KSMA State Committee Office", "KSMA സംസ്ഥാന കമ്മിറ്റി ഓഫീസ്", "KSMA மாநில குழு அலுவலகம்")}
                   </strong>
                   <span>
-                    {mapOffice === "hq"
-                      ? tx(lang, KSMA_ORG.officeAddress, KSMA_ORG.officeAddressMl, KSMA_ORG.officeAddressTa)
-                      : tx(lang, KSMA_ORG.aakriAddress, KSMA_ORG.aakriAddressMl, KSMA_ORG.aakriAddressTa)}
+                    {tx(lang, KSMA_ORG.officeAddress, KSMA_ORG.officeAddressMl, KSMA_ORG.officeAddressTa)}
                   </span>
                 </div>
               </div>
@@ -450,7 +389,7 @@ export default function Contact({ lang = "en" }) {
                 )}
               </p>
               <div className="ks-desk-links">
-                <span><Phone size={12} /> {KSMA_ORG.aakriCareFull}</span>
+                <span><Phone size={12} /> {KSMA_ORG.helpline}</span>
                 <span><Mail size={12} /> {KSMA_ORG.membershipEmail}</span>
               </div>
             </article>

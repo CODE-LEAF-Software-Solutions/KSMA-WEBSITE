@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Calendar, Download, MapPin, Recycle, Users } from "lucide-react";
 import { EVENTS_MEETINGS, FLAGSHIP_DRIVES } from "../data/ksmaData";
 import { pickLang, tx } from "../data/translations";
@@ -135,29 +134,6 @@ export default function Activities({ lang = "en" }) {
                       </div>
                     ))}
                   </div>
-
-                  {drive.id === "flag-2" ? (
-                    <Link to="/contact" className="ks-btn ks-btn-outline ks-btn-sm">
-                      {pickLang(lang, drive.ctaLabel)}
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      className="ks-btn ks-btn-outline ks-btn-sm"
-                      onClick={() =>
-                        notify(
-                          tx(
-                            lang,
-                            `Campaign details copied for "${pickLang(lang, drive.title)}".`,
-                            `"${pickLang(lang, drive.title)}" ക്യാമ്പെയ്ൻ വിവരങ്ങൾ പകർത്തി.`,
-                            `"${pickLang(lang, drive.title)}" இயக்க விவரங்கள் நகலெடுக்கப்பட்டன.`
-                          )
-                        )
-                      }
-                    >
-                      {pickLang(lang, drive.ctaLabel)}
-                    </button>
-                  )}
                 </div>
               </article>
             ))}
@@ -241,13 +217,6 @@ export default function Activities({ lang = "en" }) {
                   <div className="ks-event-chip">
                     <span className="ks-tag ks-tag-blue">{pickLang(lang, ev.chip)}</span>
                   </div>
-                  <Link
-                    to="/contact"
-                    className="ks-btn ks-btn-primary ks-btn-sm"
-                    style={{ width: "100%", marginTop: 12 }}
-                  >
-                    {pickLang(lang, ev.cta)}
-                  </Link>
                 </div>
               </article>
             ))}
