@@ -89,7 +89,15 @@ export default function Home({ lang }) {
 
       {/* HERO */}
       <section className="ks-hero">
-        <div className="ks-container ks-hero-grid">
+        <div className="ks-hero-backdrop" aria-hidden="true">
+          <img
+            src="/images/hero-kerala.png"
+            alt=""
+          />
+        </div>
+        <div className="ks-hero-scrim" aria-hidden="true" />
+
+        <div className="ks-container ks-hero-inner">
           <div className="ks-hero-copy">
             <h1 className="ks-h1">
               {pickLang(lang, {
@@ -126,17 +134,10 @@ export default function Home({ lang }) {
               Regd. No. {KSMA_ORG.regNo} · Established {KSMA_ORG.established} · {KSMA_ORG.headOfficeShort}
             </p>
           </div>
-
-          <div className="ks-hero-visual">
-            <img
-              src="/images/hero-kerala.png"
-              alt="Responsible Recycling in Kerala"
-            />
-          </div>
         </div>
 
         {/* Floating 4-pillar summary card strip */}
-        <div className="ks-container">
+        <div className="ks-container ks-hero-pillars">
           <div className="ks-pillar-bar">
             {HERO_PILLARS.map((p, idx) => {
               const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
