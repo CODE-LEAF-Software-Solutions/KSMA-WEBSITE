@@ -11,7 +11,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { ABOUT_KSMA_CONTENT, CORE_VALUES, KSMA_ORG } from "../data/ksmaData";
-import { pickLang } from "../data/translations";
+import { pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
 const VALUE_ICONS = [ShieldCheck, Leaf, Scale, HeartHandshake];
@@ -27,13 +27,15 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
           <div className="ks-about-photo tall">
             <img
               src="/images/about-crane.jpg"
-              alt="KSMA Organized Scrap Yards"
+              alt={tx(lang, "KSMA Organized Scrap Yards", "KSMA സംഘടിത സ്ക്രാപ്പ് യാർഡുകൾ", "KSMA ஒழுங்கமைக்கப்பட்ட ஸ்கிராப் கிடங்குகள்")}
             />
           </div>
 
           <div className="ks-about-copy">
             <h1 className="ks-h1">{pickLang(lang, ABOUT_KSMA_CONTENT.title)}</h1>
-            <span className="ks-subhead-cap">{KSMA_ORG.fullName}</span>
+            <span className="ks-subhead-cap">
+              {tx(lang, KSMA_ORG.fullName, KSMA_ORG.fullNameMl, KSMA_ORG.fullNameTa)}
+            </span>
 
             <p style={{ fontWeight: 700, color: "#0f2137" }}>{paras[0]}</p>
             {paras.slice(1).map((p, idx) => (
@@ -42,16 +44,18 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
 
             <div className="ks-mini-stats">
               <div>
-                <span>REGISTRATION NO.</span>
+                <span>{tx(lang, "REGISTRATION NO.", "രജിസ്ട്രേഷൻ നമ്പർ", "பதிவு எண்")}</span>
                 <strong>{KSMA_ORG.regNo}</strong>
               </div>
               <div>
-                <span>ESTABLISHED</span>
+                <span>{tx(lang, "ESTABLISHED", "സ്ഥാപിതം", "நிறுவப்பட்டது")}</span>
                 <strong>{KSMA_ORG.established}</strong>
               </div>
               <div>
-                <span>HEAD OFFICE</span>
-                <strong>{KSMA_ORG.headOfficeShort}</strong>
+                <span>{tx(lang, "HEAD OFFICE", "ആസ്ഥാനം", "தலைமை அலுவலகம்")}</span>
+                <strong>
+                  {tx(lang, KSMA_ORG.headOfficeShort, KSMA_ORG.headOfficeShortMl, KSMA_ORG.headOfficeShortTa)}
+                </strong>
               </div>
             </div>
 
@@ -79,11 +83,24 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
       <section className="ks-section ks-section-soft">
         <div className="ks-container">
           <div className="ks-center-head">
-            <span className="ks-eyebrow">Guiding Tenets</span>
-            <h2 className="ks-h2">Mission, Vision &amp; Foundational Ethics</h2>
+            <span className="ks-eyebrow">
+              {tx(lang, "Guiding Tenets", "മാർഗ്ഗനിർദ്ദേശ തത്വങ്ങൾ", "வழிகாட்டும் கொள்கைகள்")}
+            </span>
+            <h2 className="ks-h2">
+              {tx(
+                lang,
+                "Mission, Vision & Foundational Ethics",
+                "ലക്ഷ്യം, കാഴ്ചപ്പാട് & അടിസ്ഥാന മൂല്യങ്ങൾ",
+                "நோக்கம், பார்வை & அடிப்படை அறநெறி"
+              )}
+            </h2>
             <p className="ks-sub" style={{ marginInline: "auto" }}>
-              Driven by a solemn commitment to environmental sustainability, legal
-              empowerment, and democratic merchant brotherhood.
+              {tx(
+                lang,
+                "Driven by a solemn commitment to environmental sustainability, legal empowerment, and democratic merchant brotherhood.",
+                "പരിസ്ഥിതി സുസ്ഥിരത, നിയമ ശാക്തീകരണം, വ്യാപാരി സാഹോദര്യം എന്നിവയിലൂന്നിയ ദൃഢനിശ്ചയം.",
+                "சுற்றுச்சூழல் நிலைத்தன்மை, சட்ட வலிமை மற்றும் ஜனநாயக வணிக சகோதரத்துவத்தால் இயக்கப்படுகிறது."
+              )}
             </p>
           </div>
 
@@ -92,16 +109,25 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
               <span className="ks-vm-icon blue">
                 <Eye size={18} />
               </span>
-              <h3>Our Vision</h3>
+              <h3>{tx(lang, "Our Vision", "ഞങ്ങളുടെ കാഴ്ചപ്പാട്", "எங்கள் பார்வை")}</h3>
               <p>
-                To build a modern, zero-landfill Kerala where recycling professionals are
-                recognized as essential civic conservationists, equipped with dignified
-                workplace standards, fair commodity benchmark rates, and state-backed
-                social protection.
+                {tx(
+                  lang,
+                  "To build a modern, zero-landfill Kerala where recycling professionals are recognized as essential civic conservationists, equipped with dignified workplace standards, fair commodity benchmark rates, and state-backed social protection.",
+                  "പുനരുപയോഗ വ്യാപാരികളെ പരിസ്ഥിതി സംരക്ഷകരായി അംഗീകരിക്കുകയും അന്തസ്സുള്ള തൊഴിലിടങ്ങളും ന്യായവിലയും സാമൂഹിക സുരക്ഷയും ഉറപ്പാക്കുകയും ചെയ്യുന്ന ആധുനിക കേരളം കെട്ടിപ്പടുക്കുക.",
+                  "மறுசுழற்சி வல்லுநர்களை சுற்றுச்சூழல் பாதுகாவலர்களாக அங்கீகரித்து, கண்ணியமான பணியிடத் தரங்கள், நியாயமான விலைகள் மற்றும் சமூகப் பாதுகாப்புடன் நவீன கேரளாவை உருவாக்குதல்."
+                )}
               </p>
               <div className="ks-vm-foot">
                 <CheckCircle2 size={14} color="#0d3867" />
-                <span>Zero-waste Kerala by 2030 through circular trade integration.</span>
+                <span>
+                  {tx(
+                    lang,
+                    "Zero-waste Kerala by 2030 through circular trade integration.",
+                    "2030-ഓടെ സീറോ-വേസ്റ്റ് കേരളം എന്ന ലക്ഷ്യത്തിലേക്ക്.",
+                    "2030க்குள் கழிவில்லா கேரளா சுழற்சி வர்த்தக ஒருங்கிணைப்பு மூலம்."
+                  )}
+                </span>
               </div>
             </article>
 
@@ -109,16 +135,25 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
               <span className="ks-vm-icon green">
                 <Target size={18} />
               </span>
-              <h3>Our Mission</h3>
+              <h3>{tx(lang, "Our Mission", "ഞങ്ങളുടെ ലക്ഷ്യം", "எங்கள் குறிக்கோள்")}</h3>
               <p>
-                To organize, formalize, and defend every scrap yard owner and collection
-                entrepreneur across Kerala&apos;s 14 districts via prompt legal aid,
-                continuous environmental compliance training, health coverage, and clean
-                technological infrastructure.
+                {tx(
+                  lang,
+                  "To organize, formalize, and defend every scrap yard owner and collection entrepreneur across Kerala's 14 districts via prompt legal aid, continuous environmental compliance training, health coverage, and clean technological infrastructure.",
+                  "14 ജില്ലകളിലെയും എല്ലാ സ്ക്രാപ്പ് യാർഡ് ഉടമകളെയും ശേഖരണ സംരംഭകരെയും നിയമസഹായം, പരിസ്ഥിതി പരിശീലനം, ആരോഗ്യ ഇൻഷുറൻസ്, ആധുനിക സൗകര്യങ്ങൾ എന്നിവയിലൂടെ സംരക്ഷിക്കുക.",
+                  "கேரளாவின் 14 மாவட்டங்களிலும் உள்ள அனைத்து ஸ்கிராப் கிடங்கு உரிமையாளர்களையும் சட்ட உதவி, சுற்றுச்சூழல் பயிற்சி, சுகாதாரக் காப்பீடு மற்றும் நவீன வசதிகள் மூலம் பாதுகாத்தல்."
+                )}
               </p>
               <div className="ks-vm-foot">
                 <CheckCircle2 size={14} color="#158049" />
-                <span>Comprehensive legal advocacy &amp; worker-first social benefits.</span>
+                <span>
+                  {tx(
+                    lang,
+                    "Comprehensive legal advocacy & worker-first social benefits.",
+                    "സമഗ്ര നിയമ സഹായവും തൊഴിലാളി ക്ഷേമ പദ്ധതികളും.",
+                    "முழுமையான சட்ட ஆதரவு & தொழிலாளர் நலன் சார்ந்த சலுகைகள்."
+                  )}
+                </span>
               </div>
             </article>
           </div>
@@ -132,10 +167,10 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
                     <span className={`ks-value-icon ${v.tone}`}>
                       <Icon size={15} />
                     </span>
-                    <h4>{v.title}</h4>
+                    <h4>{pickLang(lang, v.title)}</h4>
                   </div>
                   <span className={`ks-ml-pill ${v.tone}`}>{v.ml}</span>
-                  <p>{v.desc}</p>
+                  <p>{pickLang(lang, v.desc)}</p>
                 </article>
               );
             })}
@@ -148,17 +183,34 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
         <div className="ks-container">
           <div className="ks-dark-banner">
             <div className="ks-dark-banner-copy">
-              <span className="ks-banner-pill">UNITED FOR MERCHANT DIGNITY &amp; PROSPERITY</span>
-              <h2>Are You Operating a Scrap Yard or Recycling Unit in Kerala?</h2>
+              <span className="ks-banner-pill">
+                {tx(
+                  lang,
+                  "UNITED FOR MERCHANT DIGNITY & PROSPERITY",
+                  "വ്യാപാരി അന്തസ്സിനും അഭിവൃദ്ധിക്കുമായി ഒരുമിക്കാം",
+                  "வணிகர் கண்ணியம் & வளர்ச்சிக்கான ஒற்றுமை"
+                )}
+              </span>
+              <h2>
+                {tx(
+                  lang,
+                  "Are You Operating a Scrap Yard or Recycling Unit in Kerala?",
+                  "കേരളത്തിൽ സ്ക്രാപ്പ് യാർഡോ റീസൈക്ലിംഗ് യൂണിറ്റോ നടത്തുകയാണോ?",
+                  "கேரளாவில் ஸ்கிராப் கிடங்கு அல்லது மறுசுழற்சி மையம் நடத்துகிறீர்களா?"
+                )}
+              </h2>
               <p>
-                Join 12,500+ licensed fellow merchants. Gain legal protection against
-                harassment, access our low-cost welfare insurance scheme, and receive
-                official daily rate updates straight to your mobile.
+                {tx(
+                  lang,
+                  "Join 12,500+ licensed fellow merchants. Gain legal protection against harassment, access our low-cost welfare insurance scheme, and receive official daily rate updates straight to your mobile.",
+                  "12,500-ലധികം അംഗങ്ങളോടൊപ്പം ചേരൂ. നിയമ സംരക്ഷണം, കുറഞ്ഞ ചെലവിലുള്ള ക്ഷേമ ഇൻഷുറൻസ്, ഔദ്യോഗിക വിപണി നിരക്കുകൾ എന്നിവ നേടുക.",
+                  "12,500+ உரிமம் பெற்ற வணிகர்களுடன் இணையுங்கள். சட்டப் பாதுகாப்பு, குறைந்த செலவு நலக் காப்பீடு மற்றும் தினசரி விலை விவரங்களைப் பெறுங்கள்."
+                )}
               </p>
               <div className="ks-banner-chips">
-                <span>District Verification Support</span>
-                <span>Instant Merchant ID Card</span>
-                <span>Legal Cell Helpline Access</span>
+                <span>{tx(lang, "District Verification Support", "ജില്ലാതല പരിശോധനാ സഹായം", "மாவட்ட சரிபார்ப்பு உதவி")}</span>
+                <span>{tx(lang, "Instant Merchant ID Card", "ഉടനടി മെമ്പർ ഐഡി കാർഡ്", "உடனடி வணிகர் அடையாள அட்டை")}</span>
+                <span>{tx(lang, "Legal Cell Helpline Access", "നിയമ സഹായ ഹെൽപ്പ്‌ലൈൻ", "சட்ட உதவி எண் அணுகல்")}</span>
               </div>
             </div>
 
@@ -168,10 +220,12 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
                 className="ks-btn ks-btn-white"
                 onClick={onOpenMembership}
               >
-                <UserPlus size={15} /> Apply for KSMA Membership
+                <UserPlus size={15} />{" "}
+                {tx(lang, "Apply for KSMA Membership", "KSMA അംഗത്വത്തിനായി അപേക്ഷിക്കുക", "KSMA உறுப்பினர் சேர்க்கைக்கு விண்ணப்பிக்கவும்")}
               </button>
               <Link to="/contact" className="ks-btn ks-btn-dark-ghost">
-                <Mail size={15} /> Contact District Secretary
+                <Mail size={15} />{" "}
+                {tx(lang, "Contact District Secretary", "ജില്ലാ സെക്രട്ടറിയുമായി ബന്ധപ്പെടുക", "மாவட்டச் செயலாளரைத் தொடர்பு கொள்ள")}
               </Link>
             </div>
           </div>

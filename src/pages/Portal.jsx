@@ -25,12 +25,21 @@ import {
 } from "lucide-react";
 import { BUSINESS_TYPES, STATUS_LABELS, usePortal } from "../data/portalStore";
 import { KSMA_ORG } from "../data/ksmaData";
+import { distName, pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
-function StatusBadge({ status }) {
-  const info = STATUS_LABELS[status] || { en: status, tone: "slate" };
-  return <span className={`ks-status-badge ${info.tone}`}>{info.en}</span>;
+function StatusBadge({ status, lang = "en" }) {
+  const info = STATUS_LABELS[status] || { en: status, ml: status, ta: status, tone: "slate" };
+  return <span className={`ks-status-badge ${info.tone}`}>{pickLang(lang, info)}</span>;
 }
+
+const ROLE_LABELS = {
+  member: { en: "MEMBER PORTAL", ml: "മെമ്പർ പോർട്ടൽ", ta: "உறுப்பினர் போர்டல்" },
+  local: { en: "MEGHALA PORTAL", ml: "മേഖലാ പോർട്ടൽ", ta: "மேகலா போர்டல்" },
+  district: { en: "DISTRICT PORTAL", ml: "ജില്ലാ പോർട്ടൽ", ta: "மாவட்ட போர்டல்" },
+  state: { en: "STATE PORTAL", ml: "സംസ്ഥാന പോർട്ടൽ", ta: "மாநில போர்டல்" },
+  admin: { en: "ADMIN PORTAL", ml: "അഡ്മിൻ പോർട്ടൽ", ta: "நிர்வாக போர்டல்" },
+};
 
 function formatKsmaNo(no) {
   const digits = String(no || "").replace(/\D/g, "");
@@ -169,7 +178,7 @@ export function DigitalCard({ member, certRef }) {
   );
 }
 
-export default function Portal() {
+export default function Portal({ lang = "en" }) {
   const {
     users,
     pays,
@@ -249,7 +258,12 @@ export default function Portal() {
   const handlePayNow = (payId) => {
     const ref = payId ? submitPayment(payId) : renewCurrentMembership(currentUser.id);
     setPaymentToast(
-      `Payment ${ref} completed. Your Membership Certificate has been reset and renewed for 2 years.`
+      tx(
+        lang,
+        `Payment ${ref} completed. Your Membership Certificate has been reset and renewed for 2 years.`,
+        `പേയ്മെന്റ് (${ref}) പൂർത്തിയായി. നിങ്ങളുടെ അംഗത്വ സർട്ടിഫിക്കറ്റ് 2 വർഷത്തേക്ക് പുതുക്കി.`,
+        `கட்டணம் (${ref}) வெற்றிகரமாக முடிந்தது. உங்கள் உறுப்பினர் சான்றிதழ் 2 ஆண்டுகளுக்குப் புதுப்பிக்கப்பட்டது.`
+      )
     );
   };
 
@@ -321,7 +335,14 @@ export default function Portal() {
       pdf.addImage(imgData, "PNG", 0, 0, 297, 210, undefined, "FAST");
       pdf.save(`KSMA-Certificate-${formatKsmaNo(currentUser.no)}.pdf`);
     } catch (err) {
-      setPdfError("Could not generate PDF directly. Please use Print Certificate instead.");
+      setPdfError(
+        tx(
+          lang,
+          "Could not generate PDF directly. Please use Print Certificate instead.",
+          "PDF നേരിട്ട് തയ്യാറാക്കാൻ കഴിഞ്ഞില്ല. ദയവായി പ്രിന്റ് ബട്ടൺ ഉപയോഗിക്കുക.",
+          "PDF நேரடியாக உருவாக்க முடியவில்லை. தயவுசெய்து Print பொத்தானைப் பயன்படுத்தவும்."
+        )
+      );
     } finally {
       setDownloadingPdf(false);
     }
@@ -394,25 +415,42 @@ export default function Portal() {
   };
 
   const memberTabs = [
-    { id: "dash", label: "Dashboard" },
-    { id: "profile", label: "My Profile" },
-    { id: "card", label: "Membership Card" },
-    { id: "pay", label: `Payments${hasPendingPay ? " (Due)" : ""}` },
-    { id: "notif", label: `Alerts (${unreadAlerts})` },
+    { id: "dash", label: tx(lang, "Dashboard", "ഡാഷ്ബോർഡ്", "முகப்புப் பக்கம்") },
+    { id: "profile", label: tx(lang, "My Profile", "എന്റെ പ്രൊഫൈൽ", "என் சுயவிவரம்") },
+    { id: "card", label: tx(lang, "Membership Card", "അംഗത്വ കാർഡ്", "உறுப்பினர் அட்டை") },
+    {
+      id: "pay",
+      label: `${tx(lang, "Payments", "പേയ്മെന്റുകൾ", "கட்டணங்கள்")}${
+        hasPendingPay ? tx(lang, " (Due)", " (അടയ്ക്കാനുണ്ട്)", " (நிலுவை)") : ""
+      }`,
+    },
+    { id: "notif", label: `${tx(lang, "Alerts", "അറിയിപ്പുകൾ", "அறிவிப்புகள்")} (${unreadAlerts})` },
   ];
 
   const adminTabs = [
-    ...(stageForRole ? [{ id: "apps", label: `Approvals (${pendingApps.length})` }] : []),
-    { id: "members", label: `Members (${scopedMembers.length})` },
-    { id: "notices", label: "Publish Notice" },
-    { id: "reports", label: "Reports" },
+    ...(stageForRole
+      ? [{ id: "apps", label: `${tx(lang, "Approvals", "അനുമതികൾ", "ஒப்புதல்கள்")} (${pendingApps.length})` }]
+      : []),
+    { id: "members", label: `${tx(lang, "Members", "അംഗങ്ങൾ", "உறுப்பினர்கள்")} (${scopedMembers.length})` },
+    { id: "notices", label: tx(lang, "Publish Notice", "അറിയിപ്പ് പ്രസിദ്ധീകരിക്കുക", "அறிவிப்பு வெளியிட") },
+    { id: "reports", label: tx(lang, "Reports", "റിപ്പോർട്ടുകൾ", "அறிக்கைகள்") },
   ];
 
   const tabs = isMember ? memberTabs : adminTabs;
   const activeTab = tabs.some((t) => t.id === tab) ? tab : tabs[0]?.id;
 
-  const businessLabel =
-    BUSINESS_TYPES.find((b) => b.key === currentUser.btype)?.en || "Mixed scrap & recycling";
+  const businessObj = BUSINESS_TYPES.find((b) => b.key === currentUser.btype);
+  const businessLabel = businessObj
+    ? pickLang(lang, businessObj)
+    : tx(lang, "Mixed scrap & recycling", "മിക്സഡ് സ്ക്രാപ്പ്", "கலப்பு ஸ்கிராப்");
+  const roleBadgeText = pickLang(
+    lang,
+    ROLE_LABELS[currentUser.role] || {
+      en: `${currentUser.role.toUpperCase()} PORTAL`,
+      ml: `${currentUser.role.toUpperCase()} പോർട്ടൽ`,
+      ta: `${currentUser.role.toUpperCase()} போர்டல்`,
+    }
+  );
 
   return (
     <div className="ks-page">
@@ -435,15 +473,17 @@ export default function Portal() {
               <div>
                 <div className="ks-portal-badges">
                   <span className="ks-portal-role">
-                    <ShieldCheck size={12} /> {currentUser.role.toUpperCase()} PORTAL
+                    <ShieldCheck size={12} /> {roleBadgeText}
                   </span>
-                  {isMember && <StatusBadge status={currentUser.st} />}
+                  {isMember && <StatusBadge status={currentUser.st} lang={lang} />}
                 </div>
                 <h1>{currentUser.name}</h1>
                 <p>
                   {currentUser.biz ? `${currentUser.biz} · ` : ""}
                   {currentUser.area ? `${currentUser.area}, ` : ""}
-                  {currentUser.dist || "Kerala State"}
+                  {currentUser.dist
+                    ? distName(lang, currentUser.dist)
+                    : tx(lang, "Kerala State", "കേരള സംസ്ഥാനം", "கேரள மாநிலம்")}
                 </p>
               </div>
             </div>
@@ -459,7 +499,9 @@ export default function Portal() {
                   }}
                 >
                   <ArrowLeftRight size={13} />{" "}
-                  {isMember ? "Committee Account" : "Member Account"}
+                  {isMember
+                    ? tx(lang, "Committee Account", "കമ്മിറ്റി അക്കൗണ്ട്", "குழு கணக்கு")
+                    : tx(lang, "Member Account", "മെമ്പർ അക്കൗണ്ട്", "உறுப்பினர் கணக்கு")}
                 </button>
               )}
               <button
@@ -469,9 +511,9 @@ export default function Portal() {
                   resetDemoData();
                   setPaymentToast("");
                 }}
-                title="Restore initial sample data"
+                title={tx(lang, "Restore initial sample data", "ഡെമോ വിവരങ്ങൾ പുനഃസ്ഥാപിക്കുക", "மாதிரி தரவை மீட்டமைக்கவும்")}
               >
-                <RotateCcw size={13} /> Reset Demo
+                <RotateCcw size={13} /> {tx(lang, "Reset Demo", "ഡെമോ റീസെറ്റ്", "மாதிரி மீட்டமை")}
               </button>
               <button
                 type="button"
@@ -481,7 +523,7 @@ export default function Portal() {
                   navigate("/login");
                 }}
               >
-                <LogOut size={13} /> Log out
+                <LogOut size={13} /> {tx(lang, "Log out", "ലോഗ് ഔട്ട്", "வெளியேறு")}
               </button>
             </div>
           </div>
@@ -508,9 +550,9 @@ export default function Portal() {
                     <ShieldCheck size={20} />
                   </span>
                   <div>
-                    <small>MEMBERSHIP STATUS</small>
+                    <small>{tx(lang, "MEMBERSHIP STATUS", "അംഗത്വ നില", "உறுப்பினர் நிலை")}</small>
                     <div style={{ marginTop: 4 }}>
-                      <StatusBadge status={currentUser.st} />
+                      <StatusBadge status={currentUser.st} lang={lang} />
                     </div>
                   </div>
                 </div>
@@ -519,9 +561,11 @@ export default function Portal() {
                     <Award size={20} />
                   </span>
                   <div>
-                    <small>KSMA MEMBER NO.</small>
+                    <small>{tx(lang, "KSMA MEMBER NO.", "KSMA അംഗത്വ നമ്പർ", "KSMA உறுப்பினர் எண்")}</small>
                     <strong>
-                      {currentUser.no ? formatKsmaNo(currentUser.no) : "Pending"}
+                      {currentUser.no
+                        ? formatKsmaNo(currentUser.no)
+                        : tx(lang, "Pending", "കാത്തിരിക്കുന്നു", "நிலுவை")}
                     </strong>
                   </div>
                 </div>
@@ -530,8 +574,10 @@ export default function Portal() {
                     <Calendar size={20} />
                   </span>
                   <div>
-                    <small>VALID UNTIL</small>
-                    <strong>{currentUser.valid || "Upon Approval"}</strong>
+                    <small>{tx(lang, "VALID UNTIL", "കാലാവധി", "செல்லுபடியாகும் தேதி")}</small>
+                    <strong>
+                      {currentUser.valid || tx(lang, "Upon Approval", "അനുമതിക്ക് ശേഷം", "ஒப்புதலுக்குப் பிறகு")}
+                    </strong>
                   </div>
                 </div>
               </div>
@@ -545,12 +591,26 @@ export default function Portal() {
                     <div>
                       <strong>
                         {currentUser.st === "pp"
-                          ? "Application Approved — Fee Payment Pending"
-                          : "Membership Renewal Payment Pending"}
+                          ? tx(
+                              lang,
+                              "Application Approved — Fee Payment Pending",
+                              "അപേക്ഷ അംഗീകരിച്ചു — ഫീസ് അടയ്ക്കാനുണ്ട്",
+                              "விண்ணப்பம் ஏற்கப்பட்டது — கட்டணம் நிலுவையில்"
+                            )
+                          : tx(
+                              lang,
+                              "Membership Renewal Payment Pending",
+                              "അംഗത്വ പുതുക്കൽ ഫീസ് അടയ്ക്കാനുണ്ട്",
+                              "உறுப்பினர் புதுப்பிப்பு கட்டணம் நிலுவையில்"
+                            )}
                       </strong>
                       <span>
-                        Pay your ₹{fee} membership fee (valid for 2 years) to activate your
-                        official KSMA certificate.
+                        {tx(
+                          lang,
+                          `Pay your ₹${fee} membership fee (valid for 2 years) to activate your official KSMA certificate.`,
+                          `ഔദ്യോഗിക KSMA സർട്ടിഫിക്കറ്റ് ലഭിക്കാൻ ₹${fee} അംഗത്വ ഫീസ് അടയ്ക്കുക (2 വർഷ കാലാവധി).`,
+                          `அதிகாரப்பூர்வ KSMA சான்றிதழைப் பெற ₹${fee} உறுப்பினர் கட்டணத்தைச் செலுத்துங்கள் (2 ஆண்டுகள் செல்லுபடி).`
+                        )}
                       </span>
                     </div>
                   </div>
@@ -559,29 +619,41 @@ export default function Portal() {
                     className="ks-btn ks-btn-primary ks-btn-sm"
                     onClick={() => setTab("pay")}
                   >
-                    <CreditCard size={14} /> Go to Payments
+                    <CreditCard size={14} /> {tx(lang, "Go to Payments", "പേയ്മെന്റിലേക്ക് പോകുക", "கட்டணத்திற்குச் செல்லவும்")}
                   </button>
                 </div>
               )}
 
               {trackerIdx !== undefined && (
                 <div className="ks-form-card ks-no-print">
-                  <h3>Track Your Application</h3>
-                  <p>Follow your enrollment from submission to digital card activation.</p>
-                  <div className="ks-tracker">
-                    {["Submitted", "Meghala", "District", "State", "Payment", "Active"].map(
-                      (step, i) => (
-                        <div
-                          key={step}
-                          className={`ks-track-step ${
-                            i < trackerIdx ? "done" : i === trackerIdx ? "current" : ""
-                          }`}
-                        >
-                          <span>{i < trackerIdx ? "✓" : i + 1}</span>
-                          <small>{step}</small>
-                        </div>
-                      )
+                  <h3>{tx(lang, "Track Your Application", "അപേക്ഷയുടെ നിലവാരം അറിയുക", "விண்ணப்ப நிலையைக் கண்காணிக்கவும்")}</h3>
+                  <p>
+                    {tx(
+                      lang,
+                      "Follow your enrollment from submission to digital card activation.",
+                      "സമർപ്പണം മുതൽ ഡിജിറ്റൽ കാർഡ് ലഭിക്കുന്നതുവരെയുള്ള ഘട്ടങ്ങൾ.",
+                      "சமர்ப்பிப்பு முதல் டிஜிட்டல் அட்டை செயல்படும் வரை பின்தொடரவும்."
                     )}
+                  </p>
+                  <div className="ks-tracker">
+                    {[
+                      { key: "Submitted", en: "Submitted", ml: "സമർപ്പിച്ചു", ta: "சமர்ப்பித்தது" },
+                      { key: "Meghala", en: "Meghala", ml: "മേഖല", ta: "மேகலா" },
+                      { key: "District", en: "District", ml: "ജില്ല", ta: "மாவட்டம்" },
+                      { key: "State", en: "State", ml: "സംസ്ഥാനം", ta: "மாநிலம்" },
+                      { key: "Payment", en: "Payment", ml: "പേയ്മെന്റ്", ta: "கட்டணம்" },
+                      { key: "Active", en: "Active", ml: "സജീവം", ta: "செயலில்" },
+                    ].map((step, i) => (
+                      <div
+                        key={step.key}
+                        className={`ks-track-step ${
+                          i < trackerIdx ? "done" : i === trackerIdx ? "current" : ""
+                        }`}
+                      >
+                        <span>{i < trackerIdx ? "✓" : i + 1}</span>
+                        <small>{pickLang(lang, step)}</small>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -589,27 +661,51 @@ export default function Portal() {
               <div className="ks-portal-quick-4 ks-no-print">
                 <button type="button" className="ks-portal-tile" onClick={() => setTab("profile")}>
                   <User size={18} />
-                  <strong>My Profile</strong>
-                  <span>View &amp; edit personal and yard details</span>
+                  <strong>{tx(lang, "My Profile", "എന്റെ പ്രൊഫൈൽ", "என் சுயவிவரம்")}</strong>
+                  <span>
+                    {tx(
+                      lang,
+                      "View & edit personal and yard details",
+                      "വ്യക്തിഗതവും സ്ഥാപനപരവുമായ വിവരങ്ങൾ കാണുക / തിരുത്തുക",
+                      "தனிப்பட்ட & கிடங்கு விவரங்களைப் பார்க்கவும் திருத்தவும்"
+                    )}
+                  </span>
                 </button>
                 <button type="button" className="ks-portal-tile" onClick={() => setTab("card")}>
                   <Award size={18} />
-                  <strong>Membership Certificate</strong>
+                  <strong>{tx(lang, "Membership Certificate", "അംഗത്വ സർട്ടിഫിക്കറ്റ്", "உறுப்பினர் சான்றிதழ்")}</strong>
                   <span>
                     {currentUser.st === "active"
-                      ? `View or print official ${validYear - 2}–${validYear} certificate`
-                      : "Unlocks and resets automatically after payment"}
+                      ? tx(
+                          lang,
+                          `View or print official ${validYear - 2}–${validYear} certificate`,
+                          `ഔദ്യോഗിക ${validYear - 2}–${validYear} സർട്ടിഫിക്കറ്റ് കാണുക / പ്രിന്റ് ചെയ്യുക`,
+                          `அதிகாரப்பூர்வ ${validYear - 2}–${validYear} சான்றிதழைப் பார்க்க / அச்சிட`
+                        )
+                      : tx(
+                          lang,
+                          "Unlocks and resets automatically after payment",
+                          "പേയ്മെന്റിന് ശേഷം സർട്ടിഫിക്കറ്റ് സ്വയം ലഭ്യമാകും",
+                          "கட்டணத்திற்குப் பிறகு சான்றிதழ் தானாகத் திறக்கும்"
+                        )}
                   </span>
                 </button>
                 <button type="button" className="ks-portal-tile" onClick={() => setTab("pay")}>
                   <CreditCard size={18} />
-                  <strong>Payments</strong>
-                  <span>{hasPendingPay ? `₹${fee} renewal/fee due` : "All dues cleared"}</span>
+                  <strong>{tx(lang, "Payments", "പേയ്മെന്റുകൾ", "கட்டணங்கள்")}</strong>
+                  <span>
+                    {hasPendingPay
+                      ? tx(lang, `₹${fee} renewal/fee due`, `₹${fee} അടയ്ക്കാനുണ്ട്`, `₹${fee} நிலுவையில்`)
+                      : tx(lang, "All dues cleared", "എല്ലാ തുകയും അടച്ചു", "அனைத்து கட்டணமும் முடிந்தது")}
+                  </span>
                 </button>
                 <button type="button" className="ks-portal-tile" onClick={() => setTab("notif")}>
                   <Bell size={18} />
-                  <strong>Committee Alerts</strong>
-                  <span>{unreadAlerts} unread notifications</span>
+                  <strong>{tx(lang, "Committee Alerts", "കമ്മിറ്റി അറിയിപ്പുകൾ", "குழு அறிவிப்புகள்")}</strong>
+                  <span>
+                    {unreadAlerts}{" "}
+                    {tx(lang, "unread notifications", "വായിക്കാത്ത അറിയിപ്പുകൾ", "படிக்காத அறிவிப்புகள்")}
+                  </span>
                 </button>
               </div>
 
@@ -625,14 +721,16 @@ export default function Portal() {
                       onClick={handleDownloadPdf}
                     >
                       <Download size={15} />{" "}
-                      {downloadingPdf ? "Generating PDF..." : "Download Certificate PDF"}
+                      {downloadingPdf
+                        ? tx(lang, "Generating PDF...", "PDF തയ്യാറാക്കുന്നു...", "PDF தயாராகிறது...")
+                        : tx(lang, "Download Certificate PDF", "സർട്ടിഫിക്കറ്റ് PDF ഡൗൺലോഡ്", "சான்றிதழ் PDF பதிவிறக்கவும்")}
                     </button>
                     <button
                       type="button"
                       className="ks-btn ks-btn-outline"
                       onClick={handlePrintCertificate}
                     >
-                      <Printer size={15} /> Print Certificate
+                      <Printer size={15} /> {tx(lang, "Print Certificate", "സർട്ടിഫിക്കറ്റ് പ്രിന്റ് ചെയ്യുക", "சான்றிதழை அச்சிடு")}
                     </button>
                   </div>
                 </>
@@ -653,36 +751,38 @@ export default function Portal() {
                     </div>
                   )}
                   <label className="ks-btn ks-btn-outline ks-btn-sm" style={{ cursor: "pointer" }}>
-                    <Upload size={13} /> Change Photo
+                    <Upload size={13} /> {tx(lang, "Change Photo", "ഫോട്ടോ മാറ്റുക", "படத்தை மாற்றவும்")}
                     <input type="file" accept="image/*" hidden onChange={handleProfilePhoto} />
                   </label>
                 </div>
 
                 <h3>{currentUser.name}</h3>
                 <p className="ks-profile-biz">{currentUser.biz}</p>
-                <StatusBadge status={currentUser.st} />
+                <StatusBadge status={currentUser.st} lang={lang} />
 
                 <div className="ks-profile-meta-list">
                   <div>
-                    <small>KSMA NUMBER</small>
-                    <strong>{currentUser.no ? formatKsmaNo(currentUser.no) : "Pending"}</strong>
-                  </div>
-                  <div>
-                    <small>MOBILE</small>
-                    <strong>{currentUser.mobile}</strong>
-                  </div>
-                  <div>
-                    <small>CHAPTER</small>
+                    <small>{tx(lang, "KSMA NUMBER", "KSMA നമ്പർ", "KSMA எண்")}</small>
                     <strong>
-                      {currentUser.area}, {currentUser.dist}
+                      {currentUser.no ? formatKsmaNo(currentUser.no) : tx(lang, "Pending", "കാത്തിരിക്കുന്നു", "நிலுவை")}
                     </strong>
                   </div>
                   <div>
-                    <small>BUSINESS CATEGORY</small>
+                    <small>{tx(lang, "MOBILE", "മൊബൈൽ", "மொபைல்")}</small>
+                    <strong>{currentUser.mobile}</strong>
+                  </div>
+                  <div>
+                    <small>{tx(lang, "CHAPTER", "യൂണിറ്റ്", "பிரிவு")}</small>
+                    <strong>
+                      {currentUser.area}, {distName(lang, currentUser.dist)}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>{tx(lang, "BUSINESS CATEGORY", "വ്യാപാര വിഭാഗം", "வணிக வகை")}</small>
                     <strong>{businessLabel}</strong>
                   </div>
                   <div>
-                    <small>ISSUE / EXPIRY</small>
+                    <small>{tx(lang, "ISSUE / EXPIRY", "നൽകിയത് / കാലാവധി", "வழங்கப்பட்டது / முடிவு")}</small>
                     <strong>
                       {currentUser.issue || "—"} → {currentUser.valid || "—"}
                     </strong>
@@ -691,13 +791,20 @@ export default function Portal() {
               </div>
 
               <form className="ks-form-card" onSubmit={handleSaveProfile}>
-                <span className="ks-eyebrow">Member Information</span>
-                <h3>Edit Profile &amp; Business Details</h3>
-                <p>Keep your contact and yard address up to date for your certificate and district directory.</p>
+                <span className="ks-eyebrow">{tx(lang, "Member Information", "അംഗത്വ വിവരങ്ങൾ", "உறுப்பினர் தகவல்")}</span>
+                <h3>{tx(lang, "Edit Profile & Business Details", "പ്രൊഫൈലും സ്ഥാപന വിവരങ്ങളും തിരുത്തുക", "சுயவிவரம் & வணிக விவரங்களைத் திருத்தவும்")}</h3>
+                <p>
+                  {tx(
+                    lang,
+                    "Keep your contact and yard address up to date for your certificate and district directory.",
+                    "സർട്ടിഫിക്കറ്റിനും ജില്ലാ ഡയറക്ടറിക്കുമായി നിങ്ങളുടെ ഫോൺ, മേൽവിലാസ വിവരങ്ങൾ പുതുക്കി സൂക്ഷിക്കുക.",
+                    "உங்கள் சான்றிதழ் மற்றும் மாவட்டப் பட்டியலுக்குத் தொடர்பு மற்றும் கிடங்கு முகவரியைப் புதுப்பித்த நிலையில் வைத்திருக்கவும்."
+                  )}
+                </p>
 
                 <div className="ks-form-grid">
                   <div className="ks-field">
-                    <label>Full Name</label>
+                    <label>{tx(lang, "Full Name", "മുഴുവൻ പേര്", "முழுப் பெயர்")}</label>
                     <input
                       required
                       value={activeProfile.name}
@@ -707,7 +814,7 @@ export default function Portal() {
                     />
                   </div>
                   <div className="ks-field">
-                    <label>Date of Birth</label>
+                    <label>{tx(lang, "Date of Birth", "ജനനത്തീയതി", "பிறந்த தேதி")}</label>
                     <input
                       type="date"
                       value={activeProfile.dob}
@@ -719,10 +826,10 @@ export default function Portal() {
                 </div>
 
                 <div className="ks-field">
-                  <label>Home Address</label>
+                  <label>{tx(lang, "Home Address", "വീട്ടുപേര് / മേൽവിലാസം", "வீட்டு முகவரி")}</label>
                   <input
                     value={activeProfile.addr}
-                    placeholder="House name, street, post office"
+                    placeholder={tx(lang, "House name, street, post office", "വീട്ടുപേര്, തെരുവ്, പോസ്റ്റ് ഓഫീസ്", "வீட்டுப் பெயர், தெரு, அஞ்சல் அலுவலகம்")}
                     onChange={(e) =>
                       setProfileDraft({ ...activeProfile, addr: e.target.value })
                     }
@@ -730,7 +837,7 @@ export default function Portal() {
                 </div>
 
                 <div className="ks-field">
-                  <label>Shop / Yard Name</label>
+                  <label>{tx(lang, "Shop / Yard Name", "കടയുടെ / യാർഡിന്റെ പേര്", "கடை / கிடங்கு பெயர்")}</label>
                   <input
                     required
                     value={activeProfile.biz}
@@ -741,10 +848,10 @@ export default function Portal() {
                 </div>
 
                 <div className="ks-field">
-                  <label>Business / Yard Address</label>
+                  <label>{tx(lang, "Business / Yard Address", "സ്ഥാപനത്തിന്റെ മേൽവിലാസം", "வணிக / கிடங்கு முகவரி")}</label>
                   <input
                     value={activeProfile.baddr}
-                    placeholder="Mudickal PO, Perumbavoor"
+                    placeholder={tx(lang, "Mudickal PO, Perumbavoor", "മുടിക്കൽ പി.ഒ, പെരുമ്പാവൂർ", "முடிக்கல் அஞ்சல், பெரும்பாவூர்")}
                     onChange={(e) =>
                       setProfileDraft({ ...activeProfile, baddr: e.target.value })
                     }
@@ -753,20 +860,20 @@ export default function Portal() {
 
                 {profileSaved && (
                   <div className="ks-inline-toast" style={{ marginBottom: 14 }}>
-                    Profile updated successfully.
+                    {tx(lang, "Profile updated successfully.", "പ്രൊഫൈൽ വിജയകരമായി പുതുക്കി.", "சுயவிவரம் வெற்றிகரமாகப் புதுப்பிக்கப்பட்டது.")}
                   </div>
                 )}
 
                 <div className="ks-row-gap">
                   <button type="submit" className="ks-btn ks-btn-primary">
-                    <CheckCircle2 size={15} /> Save Profile Changes
+                    <CheckCircle2 size={15} /> {tx(lang, "Save Profile Changes", "മാറ്റങ്ങൾ സേവ് ചെയ്യുക", "மாற்றங்களைச் சேமிக்கவும்")}
                   </button>
                   <button
                     type="button"
                     className="ks-btn ks-btn-outline"
                     onClick={() => setTab("card")}
                   >
-                    <Award size={15} /> Preview Certificate
+                    <Award size={15} /> {tx(lang, "Preview Certificate", "സർട്ടിഫിക്കറ്റ് കാണുക", "சான்றிதழைப் பார்க்க")}
                   </button>
                 </div>
               </form>
@@ -788,30 +895,38 @@ export default function Portal() {
                       onClick={handleDownloadPdf}
                     >
                       <Download size={15} />{" "}
-                      {downloadingPdf ? "Generating PDF..." : "Download Certificate PDF"}
+                      {downloadingPdf
+                        ? tx(lang, "Generating PDF...", "PDF തയ്യാറാക്കുന്നു...", "PDF தயாராகிறது...")
+                        : tx(lang, "Download Certificate PDF", "സർട്ടിഫിക്കറ്റ് PDF ഡൗൺലോഡ്", "சான்றிதழ் PDF பதிவிறக்கவும்")}
                     </button>
                     <button
                       type="button"
                       className="ks-btn ks-btn-outline"
                       onClick={handlePrintCertificate}
                     >
-                      <Printer size={15} /> Print Certificate
+                      <Printer size={15} /> {tx(lang, "Print Certificate", "സർട്ടിഫിക്കറ്റ് പ്രിന്റ് ചെയ്യുക", "சான்றிதழை அச்சிடு")}
                     </button>
                     <button
                       type="button"
                       className="ks-btn ks-btn-outline"
                       onClick={() => setTab("profile")}
                     >
-                      <User size={15} /> Edit Profile Details
+                      <User size={15} /> {tx(lang, "Edit Profile Details", "പ്രൊഫൈൽ തിരുത്തുക", "சுயவிவரத்தைத் திருத்து")}
                     </button>
                   </div>
                 </>
               ) : (
                 <div className="ks-form-card">
-                  <h3>Membership Certificate Unavailable</h3>
+                  <h3>{tx(lang, "Membership Certificate Unavailable", "അംഗത്വ സർട്ടിഫിക്കറ്റ് ലഭ്യമല്ല", "உறுப்பினர் சான்றிதழ் கிடைக்கவில்லை")}</h3>
                   <p style={{ marginBottom: 14 }}>
-                    Current status: <StatusBadge status={currentUser.st} />. Complete
-                    approvals and fee payment to unlock your official KSMA certificate.
+                    {tx(lang, "Current status:", "നിലവിലെ സ്ഥിതി:", "தற்போதைய நிலை:")}{" "}
+                    <StatusBadge status={currentUser.st} lang={lang} />.{" "}
+                    {tx(
+                      lang,
+                      "Complete approvals and fee payment to unlock your official KSMA certificate.",
+                      "ഔദ്യോഗിക സർട്ടിഫിക്കറ്റ് ലഭിക്കാൻ അനുമതികളും ഫീസ് പേയ്മെന്റും പൂർത്തിയാക്കുക.",
+                      "அதிகாரப்பூர்வ சான்றிதழைத் திறக்க ஒப்புதல்கள் மற்றும் கட்டணத்தை முடிக்கவும்."
+                    )}
                   </p>
                   {hasPendingPay && (
                     <button
@@ -819,7 +934,7 @@ export default function Portal() {
                       className="ks-btn ks-btn-primary ks-btn-sm"
                       onClick={() => setTab("pay")}
                     >
-                      <CreditCard size={14} /> Complete Fee Payment
+                      <CreditCard size={14} /> {tx(lang, "Complete Fee Payment", "ഫീസ് അടയ്ക്കുക", "கட்டணத்தை முடிக்கவும்")}
                     </button>
                   )}
                 </div>
@@ -837,7 +952,7 @@ export default function Portal() {
                       <CheckCircle2 size={18} />
                     </span>
                     <div>
-                      <strong>Certificate Renewed &amp; Reset</strong>
+                      <strong>{tx(lang, "Certificate Renewed & Reset", "സർട്ടിഫിക്കറ്റ് പുതുക്കി", "சான்றிதழ் புதுப்பிக்கப்பட்டது")}</strong>
                       <span>{paymentToast}</span>
                     </div>
                   </div>
@@ -846,7 +961,7 @@ export default function Portal() {
                     className="ks-btn ks-btn-green ks-btn-sm"
                     onClick={() => setTab("card")}
                   >
-                    <Award size={14} /> View Updated Certificate
+                    <Award size={14} /> {tx(lang, "View Updated Certificate", "പുതിയ സർട്ടിഫിക്കറ്റ് കാണുക", "புதுப்பிக்கப்பட்ட சான்றிதழைப் பார்க்க")}
                   </button>
                 </div>
               )}
@@ -857,10 +972,10 @@ export default function Portal() {
                     <div>
                       <strong style={{ fontSize: 18 }}>₹{fee}</strong>{" "}
                       <span style={{ fontSize: 12.5, color: "#6b7d92" }}>
-                        (KSMA Membership Renewal — valid for 2 years)
+                        {tx(lang, "(KSMA Membership Renewal — valid for 2 years)", "(KSMA അംഗത്വ പുതുക്കൽ — 2 വർഷ കാലാവധി)", "(KSMA உறுப்பினர் புதுப்பிப்பு — 2 ஆண்டுகள் செல்லுபடி)")}
                       </span>
                       <div style={{ marginTop: 8 }}>
-                        <StatusBadge status={currentUser.st} />
+                        <StatusBadge status={currentUser.st} lang={lang} />
                       </div>
                     </div>
                     <button
@@ -868,26 +983,26 @@ export default function Portal() {
                       className="ks-btn ks-btn-primary"
                       onClick={() => handlePayNow(null)}
                     >
-                      <CreditCard size={14} /> Pay Now &amp; Reset Certificate
+                      <CreditCard size={14} /> {tx(lang, "Pay Now & Reset Certificate", "പണമടച്ച് സർട്ടിഫിക്കറ്റ് പുതുക്കുക", "செலுத்தி சான்றிதழைப் புதுப்பிக்கவும்")}
                     </button>
                   </div>
                 )}
 
               {myPays.length === 0 && !["pp", "due", "expired"].includes(currentUser.st) ? (
-                <div className="ks-form-card">No payment records yet.</div>
+                <div className="ks-form-card">{tx(lang, "No payment records yet.", "പേയ്മെന്റ് രേഖകളൊന്നുമില്ല.", "கட்டணப் பதிவுகள் எதுவும் இல்லை.")}</div>
               ) : (
                 [...myPays].reverse().map((p) => (
                   <div key={p.id} className="ks-form-card ks-row-between">
                     <div>
                       <strong style={{ fontSize: 18 }}>₹{p.amt}</strong>{" "}
                       <span style={{ fontSize: 12.5, color: "#6b7d92" }}>
-                        (KSMA Membership — valid for 2 years)
+                        {tx(lang, "(KSMA Membership — valid for 2 years)", "(KSMA അംഗത്വം — 2 വർഷ കാലാവധി)", "(KSMA உறுப்பினர் — 2 ஆண்டுகள் செல்லுபடி)")}
                       </span>
                       <div style={{ marginTop: 8 }}>
-                        <StatusBadge status={p.st} />{" "}
+                        <StatusBadge status={p.st} lang={lang} />{" "}
                         {p.ref && (
                           <span style={{ fontSize: 12, color: "#526478", marginLeft: 8 }}>
-                            Ref: {p.ref}
+                            {tx(lang, "Ref:", "റഫറൻസ്:", "குறிப்பு:")} {p.ref}
                           </span>
                         )}
                       </div>
@@ -898,7 +1013,7 @@ export default function Portal() {
                         className="ks-btn ks-btn-primary"
                         onClick={() => handlePayNow(p.id)}
                       >
-                        <CreditCard size={14} /> Pay Now &amp; Reset Certificate
+                        <CreditCard size={14} /> {tx(lang, "Pay Now & Reset Certificate", "പണമടച്ച് സർട്ടിഫിക്കറ്റ് പുതുക്കുക", "செலுத்தி சான்றிதழைப் புதுப்பிக்கவும்")}
                       </button>
                     )}
                   </div>
@@ -911,7 +1026,7 @@ export default function Portal() {
           {isMember && activeTab === "notif" && (
             <div className="ks-portal-stack">
               {myAlerts.length === 0 ? (
-                <div className="ks-form-card">No alerts yet.</div>
+                <div className="ks-form-card">{tx(lang, "No alerts yet.", "അറിയിപ്പുകളൊന്നുമില്ല.", "அறிவிப்புகள் எதுவும் இல்லை.")}</div>
               ) : (
                 myAlerts.map((a) => (
                   <div
@@ -928,7 +1043,7 @@ export default function Portal() {
                         className="ks-btn ks-btn-outline ks-btn-sm"
                         onClick={() => markAlertRead(a.id)}
                       >
-                        <Check size={13} /> Mark read
+                        <Check size={13} /> {tx(lang, "Mark read", "വായിച്ചു", "படித்ததாகக் குறி")}
                       </button>
                     )}
                   </div>
@@ -946,7 +1061,7 @@ export default function Portal() {
                 </span>
                 <div>
                   <strong>{pendingApps.length}</strong>
-                  <span>Pending Approvals</span>
+                  <span>{tx(lang, "Pending Approvals", "അനുമതി കാത്തിരിക്കുന്നവ", "நிலுவை ஒப்புதல்கள்")}</span>
                 </div>
               </div>
               <div className="ks-dir-stat">
@@ -955,7 +1070,7 @@ export default function Portal() {
                 </span>
                 <div>
                   <strong>{pendingPays.length}</strong>
-                  <span>Payment Verifications</span>
+                  <span>{tx(lang, "Payment Verifications", "പേയ്മെന്റ് പരിശോധനകൾ", "கட்டணச் சரிபார்ப்புகள்")}</span>
                 </div>
               </div>
               <div className="ks-dir-stat">
@@ -964,7 +1079,7 @@ export default function Portal() {
                 </span>
                 <div>
                   <strong>{scopedMembers.filter((m) => m.st === "active").length}</strong>
-                  <span>Active Members</span>
+                  <span>{tx(lang, "Active Members", "സജീവ അംഗങ്ങൾ", "செயலில் உள்ள உறுப்பினர்கள்")}</span>
                 </div>
               </div>
               <div className="ks-dir-stat">
@@ -978,7 +1093,7 @@ export default function Portal() {
                       .filter((p) => p.st === "p_ok")
                       .reduce((sum, p) => sum + p.amt, 0)}
                   </strong>
-                  <span>Fees Collected</span>
+                  <span>{tx(lang, "Fees Collected", "സമാഹരിച്ച ഫീസ്", "வசூலிக்கப்பட்ட கட்டணம்")}</span>
                 </div>
               </div>
             </div>
@@ -989,10 +1104,13 @@ export default function Portal() {
             <div className="ks-portal-stack">
               <div className="ks-form-card">
                 <h3>
-                  Applications Queue (<StatusBadge status={stageForRole} />)
+                  {tx(lang, "Applications Queue", "അപേക്ഷാ നിര", "விண்ணப்ப வரிசை")} (
+                  <StatusBadge status={stageForRole} lang={lang} />)
                 </h3>
                 {pendingApps.length === 0 ? (
-                  <p style={{ marginTop: 10 }}>No pending applications at this stage.</p>
+                  <p style={{ marginTop: 10 }}>
+                    {tx(lang, "No pending applications at this stage.", "ഈ ഘട്ടത്തിൽ അപേക്ഷകളൊന്നും ബാക്കിയില്ല.", "இந்த நிலையில் நிலுவை விண்ணப்பங்கள் இல்லை.")}
+                  </p>
                 ) : (
                   <div className="ks-portal-stack" style={{ marginTop: 14 }}>
                     {pendingApps.map((m) => (
@@ -1017,10 +1135,10 @@ export default function Portal() {
                           <div>
                             <strong>{m.name}</strong> · {m.biz}
                             <p style={{ marginTop: 2 }}>
-                              {m.area}, {m.dist} · {m.mobile}
+                              {m.area}, {distName(lang, m.dist)} · {m.mobile}
                             </p>
                             <small style={{ color: "#6b7d92" }}>
-                              History: {(m.h || []).join(" → ")}
+                              {tx(lang, "History:", "നാൾവഴി:", "வரலாறு:")} {(m.h || []).join(" → ")}
                             </small>
                           </div>
                         </div>
@@ -1030,14 +1148,14 @@ export default function Portal() {
                             className="ks-btn ks-btn-green ks-btn-sm"
                             onClick={() => approveMember(m.id, true)}
                           >
-                            <Check size={13} /> Approve
+                            <Check size={13} /> {tx(lang, "Approve", "അംഗീകരിക്കുക", "ஏற்கவும்")}
                           </button>
                           <button
                             type="button"
                             className="ks-btn ks-btn-outline ks-btn-sm"
                             onClick={() => approveMember(m.id, false)}
                           >
-                            <X size={13} /> Reject
+                            <X size={13} /> {tx(lang, "Reject", "നിരസിക്കുക", "நிராகரி")}
                           </button>
                         </div>
                       </div>
@@ -1048,7 +1166,7 @@ export default function Portal() {
 
               {pendingPays.length > 0 && (
                 <div className="ks-form-card">
-                  <h3>Pending Payment Verifications</h3>
+                  <h3>{tx(lang, "Pending Payment Verifications", "പേയ്മെന്റ് പരിശോധന കാത്തിരിക്കുന്നവ", "நிலுவையில் உள்ள கட்டணச் சரிபார்ப்புகள்")}</h3>
                   <div className="ks-portal-stack" style={{ marginTop: 14 }}>
                     {pendingPays.map((p) => {
                       const mem = users.find((u) => u.id === p.mid);
@@ -1063,7 +1181,7 @@ export default function Portal() {
                             className="ks-btn ks-btn-primary ks-btn-sm"
                             onClick={() => verifyPayment(p.id)}
                           >
-                            Verify Payment &amp; Issue Card
+                            {tx(lang, "Verify Payment & Issue Card", "പേയ്മെന്റ് സ്ഥിരീകരിച്ച് കാർഡ് നൽകുക", "கட்டணத்தைச் சரிபார்த்து அட்டை வழங்கவும்")}
                           </button>
                         </div>
                       );
@@ -1079,13 +1197,13 @@ export default function Portal() {
             <div className="ks-form-card">
               <div className="ks-row-between" style={{ marginBottom: 14 }}>
                 <div>
-                  <h3>Members Directory</h3>
+                  <h3>{tx(lang, "Members Directory", "അംഗങ്ങളുടെ പട്ടിക", "உறுப்பினர்கள் பட்டியல்")}</h3>
                   <div className="ks-pills" style={{ margin: "10px 0 0" }}>
                     {[
-                      { id: "all", label: "All" },
-                      { id: "active", label: "Active" },
-                      { id: "due", label: "Due" },
-                      { id: "pending", label: "In Review" },
+                      { id: "all", label: tx(lang, "All", "എല്ലാം", "அனைத்தும்") },
+                      { id: "active", label: tx(lang, "Active", "സജീവം", "செயலில்") },
+                      { id: "due", label: tx(lang, "Due", "കുടിശ്ശിക", "நிலுவை") },
+                      { id: "pending", label: tx(lang, "In Review", "പരിശോധനയിൽ", "பரிசீலனையில்") },
                     ].map((f) => (
                       <button
                         key={f.id}
@@ -1106,7 +1224,7 @@ export default function Portal() {
                     width: "100%",
                     maxWidth: 260,
                   }}
-                  placeholder="Search name, business, or ID..."
+                  placeholder={tx(lang, "Search name, business, or ID...", "പേര്, സ്ഥാപനം, അല്ലെങ്കിൽ ഐഡി തിരയുക...", "பெயர், நிறுவனம் அல்லது எண் தேடுங்கள்...")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -1115,11 +1233,11 @@ export default function Portal() {
                 <table className="ks-table">
                   <thead>
                     <tr>
-                      <th>Name &amp; Business</th>
-                      <th>Member No.</th>
-                      <th>Chapter</th>
-                      <th>Status</th>
-                      <th>Action</th>
+                      <th>{tx(lang, "Name & Business", "പേരും സ്ഥാപനവും", "பெயர் & நிறுவனம்")}</th>
+                      <th>{tx(lang, "Member No.", "അംഗത്വ നമ്പർ", "உறுப்பினர் எண்")}</th>
+                      <th>{tx(lang, "Chapter", "യൂണിറ്റ്", "பிரிவு")}</th>
+                      <th>{tx(lang, "Status", "സ്ഥിതി", "நிலை")}</th>
+                      <th>{tx(lang, "Action", "നടപടി", "செயல்")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1145,10 +1263,10 @@ export default function Portal() {
                           </td>
                           <td>{m.no ? formatKsmaNo(m.no) : "—"}</td>
                           <td>
-                            {m.area}, {m.dist}
+                            {m.area}, {distName(lang, m.dist)}
                           </td>
                           <td>
-                            <StatusBadge status={m.st} />
+                            <StatusBadge status={m.st} lang={lang} />
                           </td>
                           <td>
                             <button
@@ -1156,7 +1274,7 @@ export default function Portal() {
                               className="ks-btn ks-btn-outline ks-btn-sm"
                               onClick={() => setInspectedMember(m)}
                             >
-                              <Eye size={13} /> View
+                              <Eye size={13} /> {tx(lang, "View", "കാണുക", "பார்க்க")}
                             </button>
                           </td>
                         </tr>
@@ -1170,49 +1288,56 @@ export default function Portal() {
           {/* PUBLISH NOTICE */}
           {!isMember && activeTab === "notices" && (
             <form className="ks-form-card" onSubmit={handlePublishNotice}>
-              <h3>Publish a Notice</h3>
-              <p>Published notices immediately appear on the public Notices page.</p>
+              <h3>{tx(lang, "Publish a Notice", "അറിയിപ്പ് പ്രസിദ്ധീകരിക്കുക", "அறிவிப்பு வெளியிடவும்")}</h3>
+              <p>
+                {tx(
+                  lang,
+                  "Published notices immediately appear on the public Notices page.",
+                  "പ്രസിദ്ധീകരിക്കുന്ന അറിയിപ്പുകൾ ഉടൻ തന്നെ പൊതു അറിയിപ്പ് പേജിൽ ദൃശ്യമാകും.",
+                  "வெளியிடப்படும் அறிவிப்புகள் உடனடியாகப் பொது அறிவிப்புகள் பக்கத்தில் தோன்றும்."
+                )}
+              </p>
               <div className="ks-field">
-                <label>Notice Title *</label>
+                <label>{tx(lang, "Notice Title *", "അറിയിപ്പിന്റെ തലക്കെട്ട് *", "அறிவிப்பு தலைப்பு *")}</label>
                 <input
                   required
                   value={noticeForm.title}
                   onChange={(e) => setNoticeForm({ ...noticeForm, title: e.target.value })}
-                  placeholder="Enter notice title"
+                  placeholder={tx(lang, "Enter notice title", "അറിയിപ്പിന്റെ തലക്കെട്ട് നൽകുക", "அறிவிப்பு தலைப்பை உள்ளிடவும்")}
                 />
               </div>
               <div className="ks-form-grid">
                 <div className="ks-field">
-                  <label>Category</label>
+                  <label>{tx(lang, "Category", "വിഭാഗം", "பிரிவு")}</label>
                   <select
                     value={noticeForm.category}
                     onChange={(e) => setNoticeForm({ ...noticeForm, category: e.target.value })}
                   >
-                    <option>Meetings</option>
-                    <option>Campaigns</option>
-                    <option>General</option>
+                    <option value="Meetings">{tx(lang, "Meetings", "യോഗങ്ങൾ", "கூட்டங்கள்")}</option>
+                    <option value="Campaigns">{tx(lang, "Campaigns", "ക്യാമ്പെയ്‌നുകൾ", "பிரச்சாரங்கள்")}</option>
+                    <option value="General">{tx(lang, "General", "പൊതുവായത്", "பொதுவானவை")}</option>
                   </select>
                 </div>
                 <div className="ks-field">
-                  <label>Level</label>
+                  <label>{tx(lang, "Level", "തലം", "நிலை")}</label>
                   <select
                     value={noticeForm.level}
                     onChange={(e) => setNoticeForm({ ...noticeForm, level: e.target.value })}
                   >
-                    <option value="state">State level</option>
-                    <option value="district">District level</option>
-                    <option value="local">Meghala level</option>
+                    <option value="state">{tx(lang, "State level", "സംസ്ഥാന തലം", "மாநில நிலை")}</option>
+                    <option value="district">{tx(lang, "District level", "ജില്ലാ തലം", "மாவட்ட நிலை")}</option>
+                    <option value="local">{tx(lang, "Meghala level", "മേഖലാ തലം", "மேகலா நிலை")}</option>
                   </select>
                 </div>
               </div>
               <div className="ks-field">
-                <label>Summary *</label>
+                <label>{tx(lang, "Summary *", "ചുരുക്കം *", "சுருக்கம் *")}</label>
                 <textarea
                   required
                   rows={3}
                   value={noticeForm.summary}
                   onChange={(e) => setNoticeForm({ ...noticeForm, summary: e.target.value })}
-                  placeholder="Enter notice summary..."
+                  placeholder={tx(lang, "Enter notice summary...", "അറിയിപ്പിന്റെ വിവരണം നൽകുക...", "அறிவிப்பு சுருக்கத்தை உள்ளிடவும்...")}
                 />
               </div>
               <label className="ks-check-row">
@@ -1221,15 +1346,15 @@ export default function Portal() {
                   checked={noticeForm.important}
                   onChange={(e) => setNoticeForm({ ...noticeForm, important: e.target.checked })}
                 />
-                <span>Mark as important</span>
+                <span>{tx(lang, "Mark as important", "പ്രധാനപ്പെട്ടതായി അടയാളപ്പെടുത്തുക", "முக்கியமானதாகக் குறிக்கவும்")}</span>
               </label>
               {noticeSent && (
                 <div className="ks-inline-toast" style={{ marginBottom: 12 }}>
-                  Notice published to the Notices board.
+                  {tx(lang, "Notice published to the Notices board.", "അറിയിപ്പ് വിജയകരമായി പ്രസിദ്ധീകരിച്ചു.", "அறிவிப்பு வெற்றிகரமாக வெளியிடப்பட்டது.")}
                 </div>
               )}
               <button type="submit" className="ks-btn ks-btn-primary ks-btn-sm">
-                <FileText size={14} /> Publish Notice
+                <FileText size={14} /> {tx(lang, "Publish Notice", "പ്രസിദ്ധീകരിക്കുക", "வெளியிடு")}
               </button>
             </form>
           )}
@@ -1239,8 +1364,8 @@ export default function Portal() {
             <div className="ks-portal-stack">
               <div className="ks-form-card ks-row-between">
                 <div>
-                  <h3>Membership Fee Setting (2 Years)</h3>
-                  <p>Applies to newly approved applications across Kerala.</p>
+                  <h3>{tx(lang, "Membership Fee Setting (2 Years)", "അംഗത്വ ഫീസ് ക്രമീകരണം (2 വർഷം)", "உறுப்பினர் கட்டண அமைப்பு (2 ஆண்டுகள்)")}</h3>
+                  <p>{tx(lang, "Applies to newly approved applications across Kerala.", "കേരളത്തിലുടനീളമുള്ള പുതിയ അംഗീകൃത അപേക്ഷകൾക്ക് ബാധകം.", "கேரளா முழுவதும் புதிய ஒப்புதல் விண்ணப்பங்களுக்குப் பொருந்தும்.")}</p>
                 </div>
                 <div className="ks-row-gap" style={{ alignItems: "center" }}>
                   <strong style={{ fontSize: 18 }}>₹{fee}</strong>
@@ -1263,14 +1388,14 @@ export default function Portal() {
               <div className="ks-form-card">
                 <div className="ks-row-between" style={{ marginBottom: 12 }}>
                   <h3>
-                    <Users size={16} /> Audit Log
+                    <Users size={16} /> {tx(lang, "Audit Log", "പ്രവർത്തന രേഖ", "தணிக்கைப் பதிவு")}
                   </h3>
                   <button
                     type="button"
                     className="ks-btn ks-btn-outline ks-btn-sm"
                     onClick={exportCsv}
                   >
-                    <Download size={13} /> Export CSV
+                    <Download size={13} /> {tx(lang, "Export CSV", "CSV ഡൗൺലോഡ്", "CSV பதிவிறக்கம்")}
                   </button>
                 </div>
                 <ul style={{ fontSize: 13, color: "#526478", lineHeight: 1.8 }}>
@@ -1299,7 +1424,7 @@ export default function Portal() {
           >
             <div className="ks-modal-head">
               <div>
-                <StatusBadge status={inspectedMember.st} />
+                <StatusBadge status={inspectedMember.st} lang={lang} />
                 <h3 style={{ fontSize: 20, fontWeight: 800, color: "#0a2542", marginTop: 6 }}>
                   {inspectedMember.name}
                 </h3>
@@ -1307,7 +1432,7 @@ export default function Portal() {
                   <Building2 size={13} style={{ display: "inline", verticalAlign: "-2px" }} />{" "}
                   {inspectedMember.biz} ·{" "}
                   <MapPin size={13} style={{ display: "inline", verticalAlign: "-2px" }} />{" "}
-                  {inspectedMember.area}, {inspectedMember.dist} ·{" "}
+                  {inspectedMember.area}, {distName(lang, inspectedMember.dist)} ·{" "}
                   <Phone size={13} style={{ display: "inline", verticalAlign: "-2px" }} />{" "}
                   {inspectedMember.mobile}
                 </p>
@@ -1316,7 +1441,7 @@ export default function Portal() {
                 type="button"
                 className="ks-modal-close"
                 onClick={() => setInspectedMember(null)}
-                aria-label="Close"
+                aria-label={tx(lang, "Close", "അടയ്ക്കുക", "மூடு")}
               >
                 <X size={18} />
               </button>
@@ -1326,7 +1451,7 @@ export default function Portal() {
               <DigitalCard member={inspectedMember} />
             ) : (
               <div className="ks-directory-note">
-                History: {(inspectedMember.h || []).join(" → ")}
+                {tx(lang, "History:", "നാൾവഴി:", "வரலாறு:")} {(inspectedMember.h || []).join(" → ")}
               </div>
             )}
           </div>

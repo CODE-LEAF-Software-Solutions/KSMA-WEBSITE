@@ -3,7 +3,7 @@ import { NavLink, Link } from "react-router-dom";
 import { Lock, Menu, Phone, MapPin, Recycle, X } from "lucide-react";
 import { KSMA_ORG } from "../data/ksmaData";
 import { usePortal } from "../data/portalStore";
-import { pickLang } from "../data/translations";
+import { pickLang, tx } from "../data/translations";
 import { AakriKadaMark, KsmaCrest } from "./BrandMarks";
 import "./Navbar.css";
 
@@ -29,14 +29,17 @@ export default function Navbar({ lang, setLang }) {
         <div className="ks-container ks-utility-in">
           <div className="ks-utility-left">
             <a href={`tel:${KSMA_ORG.helpline.replace(/\s/g, "")}`}>
-              <Phone size={12} /> Helpline: {KSMA_ORG.helpline}
+              <Phone size={12} /> {tx(lang, "Helpline:", "ഹെൽപ്പ്‌ലൈൻ:", "உதவி எண்:")} {KSMA_ORG.helpline}
             </a>
             <span className="ks-hide-sm">
-              <MapPin size={12} /> State HQ: {KSMA_ORG.headOfficeShort}
+              <MapPin size={12} /> {tx(lang, "State HQ:", "സംസ്ഥാന ആസ്ഥാനം:", "மாநில தலைமையகம்:")}{" "}
+              {tx(lang, KSMA_ORG.headOfficeShort, KSMA_ORG.headOfficeShortMl, KSMA_ORG.headOfficeShortTa)}
             </span>
           </div>
           <div className="ks-utility-right">
-            <span className="ks-hide-sm">Govt. Reg. No: {KSMA_ORG.topRegNo}</span>
+            <span className="ks-hide-sm">
+              {tx(lang, "Govt. Reg. No:", "രജി. നമ്പർ:", "அரசு பதிவு எண்:")} {KSMA_ORG.topRegNo}
+            </span>
             <div className="ks-lang-toggle" role="group" aria-label="Language toggle">
               <button
                 type="button"
@@ -76,7 +79,14 @@ export default function Navbar({ lang, setLang }) {
                 <strong>KSMA</strong>
                 <span>KERALA</span>
               </div>
-              <p className="ks-brand-sub">KERALA SCRAP MERCHANTS ASSOCIATION</p>
+              <p className="ks-brand-sub">
+                {tx(
+                  lang,
+                  "KERALA SCRAP MERCHANTS ASSOCIATION",
+                  "കേരള സ്ക്രാപ്പ് മർച്ചന്റ്സ് അസ്സോസിയേഷൻ",
+                  "கேரள ஸ்கிராப் வணிகர்கள் சங்கம்"
+                )}
+              </p>
             </div>
           </Link>
 

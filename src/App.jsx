@@ -83,8 +83,23 @@ function ScrollRevealController() {
 }
 
 export default function App() {
-  const [lang, setLang] = useState("en");
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem("ksma_lang") || "en";
+    } catch {
+      return "en";
+    }
+  });
   const [membershipOpen, setMembershipOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    try {
+      localStorage.setItem("ksma_lang", lang);
+    } catch {
+      // ignore
+    }
+  }, [lang]);
 
   return (
     <PortalProvider>

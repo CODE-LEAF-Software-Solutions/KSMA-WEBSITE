@@ -5,10 +5,10 @@ import {
   CLIENT_TESTIMONIALS,
   KSMA_ORG,
 } from "../data/ksmaData";
-import { pickLang } from "../data/translations";
+import { pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
-export default function AboutAakrikada({ lang = "en", onOpenMembership }) {
+export default function AboutAakrikada({ lang = "en" }) {
   const paras = ABOUT_AAKRIKADA_CONTENT.paragraphs[lang] || ABOUT_AAKRIKADA_CONTENT.paragraphs.en;
 
   return (
@@ -36,16 +36,16 @@ export default function AboutAakrikada({ lang = "en", onOpenMembership }) {
 
             <div className="ks-mini-stats">
               <div>
-                <span>CUSTOMER CARE</span>
+                <span>{tx(lang, "CUSTOMER CARE", "കസ്റ്റമർ കെയർ", "வாடிக்கையாளர் சேவை")}</span>
                 <strong>{KSMA_ORG.aakriCare}</strong>
               </div>
               <div>
-                <span>HUB</span>
-                <strong>South Kalamassery</strong>
+                <span>{tx(lang, "HUB", "കേന്ദ്രം", "மையம்")}</span>
+                <strong>{tx(lang, "South Kalamassery", "സൗത്ത് കളമശ്ശേരി", "தெற்கு களமச்சேரி")}</strong>
               </div>
               <div>
-                <span>PARENT BODY</span>
-                <strong>KSMA Kerala</strong>
+                <span>{tx(lang, "PARENT BODY", "മാതൃസംഘടന", "தாய் அமைப்பு")}</span>
+                <strong>{tx(lang, "KSMA Kerala", "KSMA കേരളം", "KSMA கேரளா")}</strong>
               </div>
             </div>
 
@@ -74,11 +74,13 @@ export default function AboutAakrikada({ lang = "en", onOpenMembership }) {
           <div className="ks-about-photo">
             <img
               src="/images/about-warehouse.png"
-              alt="Aakri Kada Organized Scrap Collection & Recycling"
+              alt={tx(lang, "Aakri Kada Organized Scrap Collection & Recycling", "ആക്രിക്കട ശാസ്ത്രീയ സ്ക്രാപ്പ് ശേഖരണവും റീസൈക്ലിംഗും", "அக்ரிகடா ஒழுங்கமைக்கப்பட்ட ஸ்கிராப் சேகரிப்பு & மறுசுழற்சி")}
             />
             <div className="ks-about-caption">
-              <strong>Aakri Kada — Recycle for a Better Planet</strong>
-              <span>KSMA Initiative</span>
+              <strong>
+                {tx(lang, "Aakri Kada — Recycle for a Better Planet", "ആക്രിക്കട — പുനരുപയോഗത്തിലൂടെ ഭൂമിയെ സംരക്ഷിക്കാം", "அக்ரிகடா — சிறந்த பூமிக்காக மறுசுழற்சி")}
+              </strong>
+              <span>{tx(lang, "KSMA Initiative", "KSMA സംരംഭം", "KSMA முயற்சி")}</span>
             </div>
           </div>
         </div>

@@ -32,10 +32,26 @@ import {
   STEERING_MEMBERS,
 } from "../data/ksmaData";
 import { PORTAL_AREAS, usePortal } from "../data/portalStore";
-import { pickLang } from "../data/translations";
+import { NOTICE_CAT_LABELS, distName, noticeTagLabel, pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
 const PILLAR_ICONS = [Users, ShieldCheck, Recycle, HeartHandshake];
+
+const MEMBER_TABS = [
+  { key: "State office bearers", en: "State office bearers", ml: "സംസ്ഥാന ഭാരവാഹികൾ", ta: "மாநில நிர்வாகிகள்" },
+  { key: "State steering committee", en: "State steering committee", ml: "സംസ്ഥാന സ്റ്റിയറിംഗ് കമ്മിറ്റി", ta: "மாநில வழிகாட்டுதல் குழு" },
+  { key: "State executive committee", en: "State executive committee", ml: "സംസ്ഥാന എക്സിക്യൂട്ടീവ് കമ്മിറ്റി", ta: "மாநில செயற்குழு" },
+  { key: "District committee", en: "District committee", ml: "ജില്ലാ കമ്മിറ്റി", ta: "மாவட்ட குழு" },
+  { key: "Meghala committee", en: "Meghala committee", ml: "മേഖലാ കമ്മിറ്റി", ta: "மேகலா குழு" },
+];
+
+const GRIEVANCE_TOPICS = [
+  { value: "General Enquiry / Licensing", en: "General Enquiry / Licensing", ml: "പൊതുവായ അന്വേഷണം / ലൈസൻസിംഗ്", ta: "பொது விசாரணை / உரிமம்" },
+  { value: "New Membership / ID Card", en: "New Membership / ID Card", ml: "പുതിയ അംഗത്വം / ഐഡി കാർഡ്", ta: "புதிய உறுப்பினர் / அடையாள அட்டை" },
+  { value: "Welfare Fund & Education Grant", en: "Welfare Fund & Education Grant", ml: "ക്ഷേമനിധി & വിദ്യാഭ്യാസ സഹായം", ta: "நல நிதி & கல்வி உதவி" },
+  { value: "KSPCB / Regulatory Compliance", en: "KSPCB / Regulatory Compliance", ml: "KSPCB / നിയമപരമായ കാര്യങ്ങൾ", ta: "KSPCB / விதிமுறை இணக்கம்" },
+  { value: "Merchant Grievance & Legal Aid", en: "Merchant Grievance & Legal Aid", ml: "വ്യാപാരി പരാതി & നിയമ സഹായം", ta: "வணிகர் குறை & சட்ட உதவி" },
+];
 
 export default function Home({ lang }) {
   const { customNotices } = usePortal();
@@ -147,8 +163,8 @@ export default function Home({ lang }) {
                     <Icon size={18} />
                   </span>
                   <div>
-                    <strong>{p.title}</strong>
-                    <span>{p.sub}</span>
+                    <strong>{pickLang(lang, p.title)}</strong>
+                    <span>{pickLang(lang, p.sub)}</span>
                   </div>
                 </div>
               );
@@ -163,16 +179,20 @@ export default function Home({ lang }) {
           <div className="ks-about-photo">
             <img
               src="/images/about-warehouse.png"
-              alt="Responsible Scrap Management & Recycling"
+              alt={tx(lang, "Responsible Scrap Management & Recycling", "ശാസ്ത്രീയ സ്ക്രാപ്പ് പരിപാലനവും പുനരുപയോഗവും", "பொறுப்பான ஸ்கிராப் மேலாண்மை & மறுசுழற்சி")}
             />
             <div className="ks-about-caption">
-              <strong>Responsible Scrap Management &amp; Recycling</strong>
-              <span>14 Districts Connected</span>
+              <strong>
+                {tx(lang, "Responsible Scrap Management & Recycling", "ശാസ്ത്രീയ സ്ക്രാപ്പ് പരിപാലനവും പുനരുപയോഗവും", "பொறுப்பான ஸ்கிராப் மேலாண்மை & மறுசுழற்சி")}
+              </strong>
+              <span>{tx(lang, "14 Districts Connected", "14 ജില്ലകളുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു", "14 மாவட்டங்கள் இணைக்கப்பட்டுள்ளன")}</span>
             </div>
           </div>
 
           <div className="ks-about-copy">
-            <span className="ks-eyebrow">Kerala Scrap Merchants Association</span>
+            <span className="ks-eyebrow">
+              {tx(lang, KSMA_ORG.fullName, KSMA_ORG.fullNameMl, KSMA_ORG.fullNameTa)}
+            </span>
             <h2 className="ks-h2">{pickLang(lang, ABOUT_KSMA_CONTENT.title)}</h2>
             {(ABOUT_KSMA_CONTENT.paragraphs[lang] || ABOUT_KSMA_CONTENT.paragraphs.en).map(
               (para, idx) => (
@@ -182,16 +202,16 @@ export default function Home({ lang }) {
 
             <div className="ks-mini-stats">
               <div>
-                <span>REGISTRATION NO.</span>
+                <span>{tx(lang, "REGISTRATION NO.", "രജിസ്ട്രേഷൻ നമ്പർ", "பதிவு எண்")}</span>
                 <strong>{KSMA_ORG.regNo}</strong>
               </div>
               <div>
-                <span>ESTABLISHED</span>
+                <span>{tx(lang, "ESTABLISHED", "സ്ഥാപിതം", "நிறுவப்பட்டது")}</span>
                 <strong>{KSMA_ORG.established}</strong>
               </div>
               <div>
-                <span>HEAD OFFICE</span>
-                <strong>{KSMA_ORG.headOfficeShort}</strong>
+                <span>{tx(lang, "HEAD OFFICE", "ആസ്ഥാനം", "தலைமை அலுவலகம்")}</span>
+                <strong>{tx(lang, KSMA_ORG.headOfficeShort, KSMA_ORG.headOfficeShortMl, KSMA_ORG.headOfficeShortTa)}</strong>
               </div>
             </div>
 
@@ -220,7 +240,9 @@ export default function Home({ lang }) {
         <div className="ks-container">
           <div className="ks-sec-head">
             <div>
-              <span className="ks-eyebrow green">Statewide Programmes</span>
+              <span className="ks-eyebrow green">
+                {tx(lang, "Statewide Programmes", "സംസ്ഥാനതല പരിപാടികൾ", "மாநில அளவிலான திட்டங்கள்")}
+              </span>
               <h2 className="ks-h2">
                 {pickLang(lang, {
                   en: "Activities and Events",
@@ -229,8 +251,12 @@ export default function Home({ lang }) {
                 })}
               </h2>
               <p className="ks-sub">
-                Highlighting community clean-up drives, worker safety workshops, and
-                district coordination sessions across Kerala.
+                {tx(
+                  lang,
+                  "Highlighting community clean-up drives, worker safety workshops, and district coordination sessions across Kerala.",
+                  "കേരളത്തിലുടനീളമുള്ള ശുചീകരണ യജ്ഞങ്ങൾ, സുരക്ഷാ ശില്പശാലകൾ, ജില്ലാതല ഏകോപന യോഗങ്ങൾ.",
+                  "கேரளா முழுவதும் சமூக தூய்மை இயக்கங்கள், தொழிலாளர் பாதுகாப்புப் பயிற்சிகள் மற்றும் மாவட்ட ஒருங்கிணைப்பு அமர்வுகள்."
+                )}
               </p>
             </div>
             <Link to="/activities" className="ks-btn ks-btn-primary ks-btn-sm">
@@ -247,23 +273,23 @@ export default function Home({ lang }) {
             {HOME_ACTIVITIES.map((act) => (
               <article key={act.id} className="ks-event-card">
                 <div className="ks-event-media">
-                  <img src={act.image} alt={act.title} />
+                  <img src={act.image} alt={pickLang(lang, act.title)} />
                   <div className="ks-date-badge">
                     <strong>{act.day}</strong>
-                    <span>{act.month}</span>
+                    <span>{pickLang(lang, act.month)}</span>
                   </div>
-                  <span className="ks-media-pill">{act.badge}</span>
+                  <span className="ks-media-pill">{pickLang(lang, act.badge)}</span>
                 </div>
                 <div className="ks-event-body">
-                  <h3>{act.title}</h3>
+                  <h3>{pickLang(lang, act.title)}</h3>
                   <p className="ks-meta-row">
-                    <Calendar size={13} /> {act.dateText}
+                    <Calendar size={13} /> {pickLang(lang, act.dateText)}
                   </p>
                   <p className="ks-meta-row">
-                    <MapPin size={13} /> {act.location}
+                    <MapPin size={13} /> {pickLang(lang, act.location)}
                   </p>
                   <div className="ks-event-foot">
-                    <span className="ks-tag ks-tag-blue">{act.tag}</span>
+                    <span className="ks-tag ks-tag-blue">{pickLang(lang, act.tag)}</span>
                     <Link to="/activities" className="ks-circle-arrow" aria-label="Details">
                       <ArrowRight size={14} />
                     </Link>
@@ -280,7 +306,7 @@ export default function Home({ lang }) {
         <div className="ks-container">
           <div className="ks-sec-head">
             <div>
-              <span className="ks-eyebrow">State Office Bearers</span>
+              <span className="ks-eyebrow">{tx(lang, "State Office Bearers", "സംസ്ഥാന ഭാരവാഹികൾ", "மாநில நிர்வாகிகள்")}</span>
               <h2 className="ks-h2">
                 {pickLang(lang, {
                   en: "Our committee",
@@ -289,8 +315,12 @@ export default function Home({ lang }) {
                 })}
               </h2>
               <p className="ks-sub">
-                Meet the elected state committee office bearers guiding KSMA policy,
-                district chapters, and merchant welfare initiatives.
+                {tx(
+                  lang,
+                  "Meet the elected state committee office bearers guiding KSMA policy, district chapters, and merchant welfare initiatives.",
+                  "KSMA നയങ്ങൾ, ജില്ലാ യൂണിറ്റുകൾ, വ്യാപാരി ക്ഷേമ പദ്ധതികൾ എന്നിവയ്ക്ക് നേതൃത്വം നൽകുന്ന ഭാരവാഹികൾ.",
+                  "KSMA கொள்கைகள், மாவட்டப் பிரிவுகள் மற்றும் வணிகர் நலத் திட்டங்களை வழிநடத்தும் தேர்ந்தெடுக்கப்பட்ட மாநில நிர்வாகிகள்."
+                )}
               </p>
             </div>
             <Link to="/committee" className="ks-btn ks-btn-primary ks-btn-sm">
@@ -304,20 +334,14 @@ export default function Home({ lang }) {
           </div>
 
           <div className="ks-pills">
-            {[
-              "State office bearers",
-              "State steering committee",
-              "State executive committee",
-              "District committee",
-              "Meghala committee",
-            ].map((tab) => (
+            {MEMBER_TABS.map((tab) => (
               <button
-                key={tab}
+                key={tab.key}
                 type="button"
-                className={`ks-pill${memberTab === tab ? " active" : ""}`}
-                onClick={() => setMemberTab(tab)}
+                className={`ks-pill${memberTab === tab.key ? " active" : ""}`}
+                onClick={() => setMemberTab(tab.key)}
               >
-                {tab}
+                {pickLang(lang, tab)}
               </button>
             ))}
           </div>
@@ -339,7 +363,7 @@ export default function Home({ lang }) {
                         {m.initials}
                       </div>
                     )}
-                    <span className="ks-member-badge">{m.badge}</span>
+                    <span className="ks-member-badge">{tx(lang, m.badge, "സംസ്ഥാനം", "மாநிலம்")}</span>
                   </div>
                   <div className="ks-member-info">
                     <strong>{lang === "ml" && m.nameMl ? m.nameMl : m.name}</strong>
@@ -421,9 +445,14 @@ export default function Home({ lang }) {
                 <div key={dist} className="ks-roster-item">
                   <span className="ks-avatar-ph">{dist.slice(0, 2).toUpperCase()}</span>
                   <div>
-                    <strong>KSMA {dist} Unit</strong>
-                    <small>District Committee Active</small>
-                    <span>{(PORTAL_AREAS[dist] || []).length} Meghala Chapters</span>
+                    <strong>
+                      {tx(lang, `KSMA ${dist} Unit`, `KSMA ${distName(lang, dist)} യൂണിറ്റ്`, `KSMA ${distName(lang, dist)} பிரிவு`)}
+                    </strong>
+                    <small>{tx(lang, "District Committee Active", "ജില്ലാ കമ്മിറ്റി സജീവം", "மாவட்ட குழு செயலில்")}</small>
+                    <span>
+                      {(PORTAL_AREAS[dist] || []).length}{" "}
+                      {tx(lang, "Meghala Chapters", "മേഖലാ യൂണിറ്റുകൾ", "மேகலா பிரிவுகள்")}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -436,7 +465,9 @@ export default function Home({ lang }) {
                 <div key={dist} className="ks-roster-item">
                   <span className="ks-avatar-ph">{dist.slice(0, 2).toUpperCase()}</span>
                   <div>
-                    <strong>{dist} Meghalas ({units.length})</strong>
+                    <strong>
+                      {distName(lang, dist)} {tx(lang, "Meghalas", "മേഖലകൾ", "மேகலாக்கள்")} ({units.length})
+                    </strong>
                     <small>{units.join(" · ")}</small>
                   </div>
                 </div>
@@ -459,8 +490,12 @@ export default function Home({ lang }) {
                 })}
               </h2>
               <p className="ks-sub">
-                Announcements, statutory circulars, and updates for members and district
-                units.
+                {tx(
+                  lang,
+                  "Announcements, statutory circulars, and updates for members and district units.",
+                  "അംഗങ്ങൾക്കും ജില്ലാ യൂണിറ്റുകൾക്കുമുള്ള അറിയിപ്പുകളും ഔദ്യോഗിക സർക്കുലറുകളും.",
+                  "உறுப்பினர்கள் மற்றும் மாவட்டப் பிரிவுகளுக்கான அறிவிப்புகள் மற்றும் சுற்றறிக்கைகள்."
+                )}
               </p>
             </div>
             <Link to="/notices" className="ks-btn ks-btn-outline ks-btn-sm">
@@ -474,18 +509,16 @@ export default function Home({ lang }) {
           </div>
 
           <div className="ks-pills">
-            {["All Notices", "Meetings", "Campaigns", "General"].map(
-              (tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={`ks-pill${noticeTab === tab ? " active" : ""}`}
-                  onClick={() => setNoticeTab(tab)}
-                >
-                  {tab}
-                </button>
-              )
-            )}
+            {["All Notices", "Meetings", "Campaigns", "General"].map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className={`ks-pill${noticeTab === tab ? " active" : ""}`}
+                onClick={() => setNoticeTab(tab)}
+              >
+                {pickLang(lang, NOTICE_CAT_LABELS[tab] || { en: tab })}
+              </button>
+            ))}
           </div>
 
           <div className="ks-cards-3">
@@ -499,7 +532,7 @@ export default function Home({ lang }) {
                         t === "Meetings" || t === "Campaigns" ? "ks-tag-blue" : "ks-tag-slate"
                       }`}
                     >
-                      {t}
+                      {noticeTagLabel(lang, t)}
                     </span>
                   ))}
                 </div>
@@ -522,7 +555,7 @@ export default function Home({ lang }) {
                     <Calendar size={12} /> {n.metaLeft}
                   </span>
                   <Link to="/notices" className="ks-notice-action">
-                    <FileText size={12} /> {n.action}
+                    <FileText size={12} /> {tx(lang, "View", "കാണുക", "பார்க்க")}
                   </Link>
                 </div>
               </article>
@@ -535,8 +568,22 @@ export default function Home({ lang }) {
                 <Bell size={17} />
               </span>
               <div>
-                <strong>Need official circulars or district chapter updates?</strong>
-                <span>Get State Committee notices and regulatory circulars on WhatsApp.</span>
+                <strong>
+                  {tx(
+                    lang,
+                    "Need official circulars or district chapter updates?",
+                    "ഔദ്യോഗിക സർക്കുലറുകളോ ജില്ലാ യൂണിറ്റ് വിവരങ്ങളോ ആവശ്യമുണ്ടോ?",
+                    "அதிகாரப்பூர்வ சுற்றறிக்கைகள் அல்லது மாவட்டப் பிரிவு தகவல்கள் வேண்டுமா?"
+                  )}
+                </strong>
+                <span>
+                  {tx(
+                    lang,
+                    "Get State Committee notices and regulatory circulars on WhatsApp.",
+                    "സംസ്ഥാന കമ്മിറ്റി അറിയിപ്പുകളും സർക്കുലറുകളും വാട്സാപ്പിൽ നേടുക.",
+                    "மாநில குழு அறிவிப்புகள் மற்றும் சுற்றறிக்கைகளை வாட்ஸ்அப்பில் பெறுங்கள்."
+                  )}
+                </span>
               </div>
             </div>
             <a
@@ -547,7 +594,7 @@ export default function Home({ lang }) {
               rel="noreferrer"
               className="ks-btn ks-btn-primary ks-btn-sm"
             >
-              Subscribe to WhatsApp Alerts
+              {tx(lang, "Subscribe to WhatsApp Alerts", "വാട്സാപ്പ് അറിയിപ്പുകൾ നേടുക", "வாட்ஸ்அப் அறிவிப்புகளில் சேரவும்")}
             </a>
           </div>
         </div>
@@ -579,10 +626,10 @@ export default function Home({ lang }) {
           <div className="ks-gallery-4">
             {ACTION_GALLERY.map((g) => (
               <div key={g.id} className="ks-gallery-tile">
-                <img src={g.image} alt={g.title} />
+                <img src={g.image} alt={pickLang(lang, g.title)} />
                 <div className="ks-gallery-overlay">
-                  <strong>{g.title}</strong>
-                  <span>{g.location}</span>
+                  <strong>{pickLang(lang, g.title)}</strong>
+                  <span>{pickLang(lang, g.location)}</span>
                 </div>
               </div>
             ))}
@@ -595,7 +642,9 @@ export default function Home({ lang }) {
         <div className="ks-container">
           <div className="ks-dark-banner" style={{ marginBottom: 44 }}>
             <div className="ks-dark-banner-copy">
-              <span className="ks-banner-pill">KSMA KERALA MEMBERSHIP</span>
+              <span className="ks-banner-pill">
+                {tx(lang, "KSMA KERALA MEMBERSHIP", "KSMA കേരള അംഗത്വം", "KSMA கேரளா உறுப்பினர் சேர்க்கை")}
+              </span>
               <h2>
                 {pickLang(lang, {
                   en: "Become part of KSMA",
@@ -625,7 +674,9 @@ export default function Home({ lang }) {
 
           <div className="ks-sec-head">
             <div>
-              <span className="ks-eyebrow green">Aakrikada Client Voices</span>
+              <span className="ks-eyebrow green">
+                {tx(lang, "Aakrikada Client Voices", "ആക്രിക്കട ഉപഭോക്തൃ അനുഭവങ്ങൾ", "அக்ரிகடா வாடிக்கையாளர் கருத்துகள்")}
+              </span>
               <h2 className="ks-h2">
                 {pickLang(lang, {
                   en: "Meet our satisfied clients",
@@ -673,8 +724,12 @@ export default function Home({ lang }) {
               })}
             </h2>
             <p className="ks-sub">
-              Reach out to our State Secretariat or nearest District Coordinator for
-              membership support, KSPCB guidance, welfare fund assistance, or legal help.
+              {tx(
+                lang,
+                "Reach out to our State Secretariat or nearest District Coordinator for membership support, KSPCB guidance, welfare fund assistance, or legal help.",
+                "അംഗത്വ സഹായം, KSPCB മാർഗ്ഗനിർദ്ദേശം, ക്ഷേമനിധി സഹായം, നിയമ സഹായം എന്നിവയ്ക്കായി സംസ്ഥാന സെക്രട്ടേറിയറ്റുമായോ ജില്ലാ കോഓർഡിനേറ്ററുമായോ ബന്ധപ്പെടുക.",
+                "உறுப்பினர் உதவி, KSPCB வழிகாட்டுதல், நல நிதி உதவி அல்லது சட்ட உதவிக்காக எங்கள் மாநில செயலகம் அல்லது மாவட்ட ஒருங்கிணைப்பாளரைத் தொடர்பு கொள்ளவும்."
+              )}
             </p>
 
             <div className="ks-info-stack">
@@ -683,7 +738,7 @@ export default function Home({ lang }) {
                   <Phone size={18} />
                 </span>
                 <div>
-                  <small>STATE HELPLINE &amp; AAKRI KADA CARE</small>
+                  <small>{tx(lang, "STATE HELPLINE & AAKRI KADA CARE", "സംസ്ഥാന ഹെൽപ്പ്‌ലൈൻ & ആക്രിക്കട കെയർ", "மாநில உதவி எண் & அக்ரிகடா சேவை")}</small>
                   <strong>
                     {KSMA_ORG.helpline} / {KSMA_ORG.secondaryPhone}
                   </strong>
@@ -695,7 +750,7 @@ export default function Home({ lang }) {
                   <Mail size={18} />
                 </span>
                 <div>
-                  <small>OFFICIAL SECRETARIAT EMAIL</small>
+                  <small>{tx(lang, "OFFICIAL SECRETARIAT EMAIL", "ഔദ്യോഗിക സെക്രട്ടേറിയറ്റ് ഇമെയിൽ", "அதிகாரப்பூர்வ செயலக மின்னஞ்சல்")}</small>
                   <strong>{KSMA_ORG.email}</strong>
                 </div>
               </div>
@@ -705,44 +760,61 @@ export default function Home({ lang }) {
                   <Building2 size={18} />
                 </span>
                 <div>
-                  <small>HEAD OFFICE (ALUVA, ERNAKULAM)</small>
-                  <strong>{KSMA_ORG.officeAddress}</strong>
+                  <small>{tx(lang, "HEAD OFFICE (ALUVA, ERNAKULAM)", "സംസ്ഥാന ആസ്ഥാനം (ആലുവ, എറണാകുളം)", "தலைமை அலுவலகம் (ஆலுவா, எர்ணாகுளம்)")}</small>
+                  <strong>{tx(lang, KSMA_ORG.officeAddress, KSMA_ORG.officeAddressMl, KSMA_ORG.officeAddressTa)}</strong>
                 </div>
               </div>
             </div>
 
             <Link to="/contact" className="ks-green-link">
-              Find All District Offices &amp; Contacts on Map <ArrowRight size={14} />
+              {tx(
+                lang,
+                "Find All District Offices & Contacts on Map",
+                "എല്ലാ ജില്ലാ ഓഫീസുകളും ഫോൺ നമ്പറുകളും മാപ്പിൽ കാണുക",
+                "அனைத்து மாவட்ட அலுவலகங்கள் & தொடர்புகளை வரைபடத்தில் காண்க"
+              )}{" "}
+              <ArrowRight size={14} />
             </Link>
           </div>
 
           <div className="ks-form-card">
-            <h3>Member Help &amp; Grievance Redressal</h3>
-            <p>Submit your query — routed directly to your District &amp; State Desk.</p>
+            <h3>{tx(lang, "Member Help & Grievance Redressal", "അംഗത്വ സഹായ & പരാതി പരിഹാര ഫോം", "உறுப்பினர் உதவி & குறைதீர்ப்பு படிவம்")}</h3>
+            <p>
+              {tx(
+                lang,
+                "Submit your query — routed directly to your District & State Desk.",
+                "നിങ്ങളുടെ സംശയമോ പരാതിയോ സമർപ്പിക്കുക — ജില്ലാ, സംസ്ഥാന ഡെസ്കിലേക്ക് നേരിട്ട് എത്തും.",
+                "உங்கள் கேள்வியைச் சமர்ப்பிக்கவும் — உங்கள் மாவட்ட & மாநில பிரிவுக்கு நேரடியாக அனுப்பப்படும்."
+              )}
+            </p>
 
             {grievanceDone ? (
               <div className="ks-form-success">
                 <CheckCircle2 size={38} color="#158049" />
-                <h4>Enquiry Submitted Successfully</h4>
+                <h4>{tx(lang, "Enquiry Submitted Successfully", "അന്വേഷണം വിജയകരമായി സമർപ്പിച്ചു", "விசாரணை வெற்றிகரமாகச் சமர்ப்பிக்கப்பட்டது")}</h4>
                 <p>
-                  Thank you, {grievance.name}. The {grievance.district} coordination team will
-                  contact you shortly on {grievance.phone}.
+                  {tx(
+                    lang,
+                    `Thank you, ${grievance.name}. The ${grievance.district} coordination team will contact you shortly on ${grievance.phone}.`,
+                    `നന്ദി, ${grievance.name}. ${distName(lang, grievance.district)} ഏകോപന സമിതി ഉടൻ ${grievance.phone} നമ്പറിൽ ബന്ധപ്പെടുന്നതാണ്.`,
+                    `நன்றி, ${grievance.name}. ${distName(lang, grievance.district)} ஒருங்கிணைப்புக் குழு விரைவில் ${grievance.phone} எண்ணில் தொடர்பு கொள்ளும்.`
+                  )}
                 </p>
                 <button
                   type="button"
                   className="ks-btn ks-btn-outline ks-btn-sm"
                   onClick={() => setGrievanceDone(false)}
                 >
-                  Submit Another Enquiry
+                  {tx(lang, "Submit Another Enquiry", "മറ്റൊരു അന്വേഷണം സമർപ്പിക്കുക", "மற்றொரு விசாரணை அனுப்புக")}
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
                 <div className="ks-field">
-                  <label>Full Name *</label>
+                  <label>{tx(lang, "Full Name *", "മുഴുവൻ പേര് *", "முழுப் பெயர் *")}</label>
                   <input
                     required
-                    placeholder="Enter your name or yard name"
+                    placeholder={tx(lang, "Enter your name or yard name", "പേരോ സ്ഥാപനത്തിന്റെ പേരോ നൽകുക", "உங்கள் பெயர் அல்லது கிடங்கு பெயரை உள்ளிடவும்")}
                     value={grievance.name}
                     onChange={(e) => setGrievance({ ...grievance, name: e.target.value })}
                   />
@@ -750,7 +822,7 @@ export default function Home({ lang }) {
 
                 <div className="ks-form-grid">
                   <div className="ks-field">
-                    <label>Phone Number *</label>
+                    <label>{tx(lang, "Phone Number *", "ഫോൺ നമ്പർ *", "தொலைபேசி எண் *")}</label>
                     <input
                       required
                       type="tel"
@@ -760,14 +832,14 @@ export default function Home({ lang }) {
                     />
                   </div>
                   <div className="ks-field">
-                    <label>Select District *</label>
+                    <label>{tx(lang, "Select District *", "ജില്ല തിരഞ്ഞെടുക്കുക *", "மாவட்டத்தைத் தேர்ந்தெடுக்கவும் *")}</label>
                     <select
                       value={grievance.district}
                       onChange={(e) => setGrievance({ ...grievance, district: e.target.value })}
                     >
                       {KERALA_DISTRICTS.map((d) => (
                         <option key={d} value={d}>
-                          {d}
+                          {distName(lang, d)}
                         </option>
                       ))}
                     </select>
@@ -775,32 +847,38 @@ export default function Home({ lang }) {
                 </div>
 
                 <div className="ks-field">
-                  <label>Topic / Issue Category</label>
+                  <label>{tx(lang, "Topic / Issue Category", "വിഷയം / വിഭാഗം", "தலைப்பு / பிரிவு")}</label>
                   <select
                     value={grievance.topic}
                     onChange={(e) => setGrievance({ ...grievance, topic: e.target.value })}
                   >
-                    <option>General Enquiry / Licensing</option>
-                    <option>New Membership / ID Card</option>
-                    <option>Welfare Fund &amp; Education Grant</option>
-                    <option>KSPCB / Regulatory Compliance</option>
-                    <option>Merchant Grievance &amp; Legal Aid</option>
+                    {GRIEVANCE_TOPICS.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {pickLang(lang, t)}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
                 <div className="ks-field">
-                  <label>Your Message *</label>
+                  <label>{tx(lang, "Your Message *", "നിങ്ങളുടെ സന്ദേശം *", "உங்கள் செய்தி *")}</label>
                   <textarea
                     required
                     rows={3}
-                    placeholder="Describe your query, district chapter, or grievance briefly..."
+                    placeholder={tx(
+                      lang,
+                      "Describe your query, district chapter, or grievance briefly...",
+                      "നിങ്ങളുടെ സംശയമോ പരാതിയോ ചുരുക്കി വിവരിക്കുക...",
+                      "உங்கள் கேள்வி அல்லது குறையைச் சுருக்கமாக விவரிக்கவும்..."
+                    )}
                     value={grievance.message}
                     onChange={(e) => setGrievance({ ...grievance, message: e.target.value })}
                   />
                 </div>
 
                 <button type="submit" className="ks-btn ks-btn-primary" style={{ width: "100%" }}>
-                  <Send size={14} /> Submit Enquiry to KSMA Secretariat
+                  <Send size={14} />{" "}
+                  {tx(lang, "Submit Enquiry to KSMA Secretariat", "KSMA സെക്രട്ടേറിയറ്റിലേക്ക് സമർപ്പിക്കുക", "KSMA செயலகத்திற்குச் சமர்ப்பிக்கவும்")}
                 </button>
               </form>
             )}
@@ -818,7 +896,7 @@ export default function Home({ lang }) {
           <div className="ks-modal" style={{ maxWidth: 400 }} onClick={(e) => e.stopPropagation()}>
             <div className="ks-modal-head">
               <div>
-                <span className="ks-eyebrow">{selectedOfficer.badge}</span>
+                <span className="ks-eyebrow">{tx(lang, selectedOfficer.badge, "സംസ്ഥാനം", "மாநிலம்")}</span>
                 <h3 style={{ fontSize: 19, fontWeight: 800, color: "#0a2542" }}>
                   {lang === "ml" && selectedOfficer.nameMl
                     ? selectedOfficer.nameMl
@@ -836,7 +914,7 @@ export default function Home({ lang }) {
                 type="button"
                 className="ks-modal-close"
                 onClick={() => setSelectedOfficer(null)}
-                aria-label="Close"
+                aria-label={tx(lang, "Close", "അടയ്ക്കുക", "மூடு")}
               >
                 <X size={18} />
               </button>
@@ -860,7 +938,7 @@ export default function Home({ lang }) {
                 className="ks-btn ks-btn-primary"
                 style={{ width: "100%" }}
               >
-                <Phone size={15} /> Call {selectedOfficer.phone}
+                <Phone size={15} /> {tx(lang, "Call", "വിളിക്കുക", "அழைக்கவும்")} {selectedOfficer.phone}
               </a>
             )}
           </div>

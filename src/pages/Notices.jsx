@@ -2,15 +2,10 @@ import { useState } from "react";
 import { Bell, Calendar, FileText, X } from "lucide-react";
 import { KSMA_ORG, NOTICES_LIST } from "../data/ksmaData";
 import { usePortal } from "../data/portalStore";
-import { pickLang } from "../data/translations";
+import { NOTICE_CAT_LABELS, noticeTagLabel, pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
-const NOTICE_CATS = [
-  "All Notices",
-  "Meetings",
-  "Campaigns",
-  "General",
-];
+const NOTICE_CATS = ["All Notices", "Meetings", "Campaigns", "General"];
 
 export default function Notices({ lang = "en" }) {
   const { customNotices } = usePortal();
@@ -56,7 +51,7 @@ export default function Notices({ lang = "en" }) {
                   className={`ks-pill${cat === tab ? " active" : ""}`}
                   onClick={() => setCat(tab)}
                 >
-                  {tab}
+                  {pickLang(lang, NOTICE_CAT_LABELS[tab] || { en: tab })}
                   {tab === "All Notices" && <span className="ks-pill-count">{count}</span>}
                 </button>
               );
@@ -79,7 +74,7 @@ export default function Notices({ lang = "en" }) {
                         t === n.category ? "ks-tag-blue" : "ks-tag-slate"
                       }`}
                     >
-                      {t}
+                      {noticeTagLabel(lang, t)}
                     </span>
                   ))}
                 </div>
@@ -109,7 +104,7 @@ export default function Notices({ lang = "en" }) {
                       setSelected(n);
                     }}
                   >
-                    <FileText size={12} /> {n.action}
+                    <FileText size={12} /> {tx(lang, "View", "കാണുക", "பார்க்க")}
                   </button>
                 </div>
               </article>
@@ -122,9 +117,17 @@ export default function Notices({ lang = "en" }) {
                 <Bell size={17} />
               </span>
               <div>
-                <strong>Need official circular clarification or statutory gazette copies?</strong>
+                <strong>
+                  {tx(
+                    lang,
+                    "Need official circular clarification or statutory gazette copies?",
+                    "ഔദ്യോഗിക സർക്കുലറുകളോ രേഖകളോ സംബന്ധിച്ച വ്യക്തത വേണോ?",
+                    "அதிகாரப்பூர்வ சுற்றறிக்கை விளக்கம் அல்லது நகல்கள் தேவையா?"
+                  )}
+                </strong>
                 <span>
-                  Contact State Grievance Cell: <strong>{KSMA_ORG.grievancePhone}</strong> /{" "}
+                  {tx(lang, "Contact State Grievance Cell:", "സംസ്ഥാന പരാതി പരിഹാര സെൽ:", "மாநில குறைதீர்ப்புப் பிரிவு:")}{" "}
+                  <strong>{KSMA_ORG.grievancePhone}</strong> /{" "}
                   <a href={`mailto:${KSMA_ORG.noticeEmail}`} style={{ color: "#11477d" }}>
                     {KSMA_ORG.noticeEmail}
                   </a>
@@ -139,7 +142,7 @@ export default function Notices({ lang = "en" }) {
               rel="noreferrer"
               className="ks-btn ks-btn-primary ks-btn-sm"
             >
-              Subscribe to WhatsApp Alerts
+              {tx(lang, "Subscribe to WhatsApp Alerts", "വാട്സാപ്പ് അറിയിപ്പുകൾ നേടുക", "வாட்ஸ்அப் அறிவிப்புகளில் சேரவும்")}
             </a>
           </div>
         </div>
@@ -155,26 +158,36 @@ export default function Notices({ lang = "en" }) {
           <div className="ks-modal" onClick={(e) => e.stopPropagation()}>
             <div className="ks-modal-head">
               <div>
-                <span className="ks-eyebrow">{selected.category}</span>
+                <span className="ks-eyebrow">
+                  {pickLang(lang, NOTICE_CAT_LABELS[selected.category] || { en: selected.category })}
+                </span>
                 <h3 style={{ fontSize: 19, fontWeight: 800, color: "#0a2542" }}>
-                  {selected.title}
+                  {lang === "ml" && selected.titleMl
+                    ? selected.titleMl
+                    : lang === "ta" && selected.titleTa
+                    ? selected.titleTa
+                    : selected.title}
                 </h3>
                 <p style={{ fontSize: 12, color: "#6b7d92", marginTop: 2 }}>
-                  Issued: {selected.metaLeft}
+                  {tx(lang, "Issued:", "പുറപ്പെടുവിച്ചത്:", "வெளியிடப்பட்டது:")} {selected.metaLeft}
                 </p>
               </div>
               <button
                 type="button"
                 className="ks-modal-close"
                 onClick={() => setSelected(null)}
-                aria-label="Close notice"
+                aria-label={tx(lang, "Close notice", "അടയ്ക്കുക", "மூடு")}
               >
                 <X size={18} />
               </button>
             </div>
 
             <p style={{ fontSize: 14, color: "#334155", lineHeight: 1.7 }}>
-              {selected.fullText}
+              {lang === "ml" && selected.fullTextMl
+                ? selected.fullTextMl
+                : lang === "ta" && selected.fullTextTa
+                ? selected.fullTextTa
+                : selected.fullText}
             </p>
             <div style={{ marginTop: 20, display: "flex", gap: 10, justifyContent: "flex-end" }}>
               <button
@@ -182,7 +195,7 @@ export default function Notices({ lang = "en" }) {
                 className="ks-btn ks-btn-outline ks-btn-sm"
                 onClick={() => setSelected(null)}
               >
-                Close
+                {tx(lang, "Close", "അടയ്ക്കുക", "மூடு")}
               </button>
             </div>
           </div>

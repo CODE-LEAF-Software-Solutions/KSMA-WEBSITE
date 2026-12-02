@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { MessageCircle, Phone } from "lucide-react";
 import { KSMA_ORG } from "../data/ksmaData";
-import { pickLang } from "../data/translations";
+import { pickLang, tx } from "../data/translations";
 import { AakriKadaMark, KsmaCrest } from "./BrandMarks";
 import "./Footer.css";
 
@@ -29,13 +29,12 @@ export default function Footer({ lang = "en" }) {
 
             <div className="ks-footer-offices">
               <div>
-                <strong>KSMA State Committee office</strong>
-                <p>Door No. VP1/35F, Marampally</p>
-                <p>Aluva, Ernakulam – 683 105</p>
+                <strong>{tx(lang, "KSMA State Committee office", "KSMA സംസ്ഥാന കമ്മിറ്റി ഓഫീസ്", "KSMA மாநில குழு அலுவலகம்")}</strong>
+                <p>{tx(lang, KSMA_ORG.officeAddress, KSMA_ORG.officeAddressMl, KSMA_ORG.officeAddressTa)}</p>
                 <a href={`mailto:${KSMA_ORG.email}`}>{KSMA_ORG.email}</a>
               </div>
               <div>
-                <strong>Aakri Kada customer care</strong>
+                <strong>{tx(lang, "Aakri Kada customer care", "ആക്രിക്കട കസ്റ്റമർ കെയർ", "அக்ரிகடா வாடிக்கையாளர் சேவை")}</strong>
                 <a href={`tel:${KSMA_ORG.aakriCare.replace(/\s/g, "")}`} className="ks-footer-phone">
                   {KSMA_ORG.aakriCare}
                 </a>
@@ -94,8 +93,12 @@ export default function Footer({ lang = "en" }) {
               <KsmaCrest size={42} />
               <AakriKadaMark compact />
             </div>
-            <strong>{KSMA_ORG.fullName} ({KSMA_ORG.shortName})</strong>
-            <span className="ks-footer-reg">Reg. No. {KSMA_ORG.regNo}</span>
+            <strong>
+              {tx(lang, KSMA_ORG.fullName, KSMA_ORG.fullNameMl, KSMA_ORG.fullNameTa)} ({KSMA_ORG.shortName})
+            </strong>
+            <span className="ks-footer-reg">
+              {tx(lang, "Reg. No.", "രജി. നമ്പർ", "பதிவு எண்")} {KSMA_ORG.regNo}
+            </span>
             <p className="ks-footer-ml">
               {lang === "ta" ? KSMA_ORG.taglineTa : KSMA_ORG.taglineMl}
             </p>
@@ -122,9 +125,8 @@ export default function Footer({ lang = "en" }) {
           </div>
 
           <div className="ks-footer-addr">
-            <h4>KSMA State Committee office</h4>
-            <p>Door No. VP1/35F, Marampally</p>
-            <p>Aluva, Ernakulam – 683 105</p>
+            <h4>{tx(lang, "KSMA State Committee office", "KSMA സംസ്ഥാന കമ്മിറ്റി ഓഫീസ്", "KSMA மாநில குழு அலுவலகம்")}</h4>
+            <p>{tx(lang, KSMA_ORG.officeAddress, KSMA_ORG.officeAddressMl, KSMA_ORG.officeAddressTa)}</p>
             <a href={`mailto:${KSMA_ORG.email}`}>{KSMA_ORG.email}</a>
           </div>
         </div>

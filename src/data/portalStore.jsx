@@ -143,15 +143,27 @@ export function PortalProvider({ children }) {
 
   const currentUser = users.find((u) => u.id === currentUserId) || null;
 
-  const login = (mobile, password) => {
+  const login = (mobile, password, lang = "en") => {
     const mob = mobile.trim();
     const candidates = users.filter((m) => m.mobile === mob && m.st !== "del");
     const match = candidates.sort((a, b) => (a.role === "member" ? 1 : 0) - (b.role === "member" ? 1 : 0))[0];
     if (!match || password !== (match.pw || "demo123")) {
-      return { ok: false, error: "Mobile number or password is incorrect." };
+      const msg =
+        lang === "ml"
+          ? "മൊബൈൽ നമ്പറോ പാസ്‌വേഡോ തെറ്റാണ്."
+          : lang === "ta"
+          ? "மொபைல் எண் அல்லது கடவுச்சொல் தவறானது."
+          : "Mobile number or password is incorrect.";
+      return { ok: false, error: msg };
     }
     if (match.st === "tdel") {
-      return { ok: false, error: "Your membership is temporarily removed. Contact your Meghala Committee." };
+      const msg =
+        lang === "ml"
+          ? "നിങ്ങളുടെ അംഗത്വം താൽക്കാലികമായി നീക്കിയിരിക്കുകയാണ്. മേഖലാ കമ്മിറ്റിയുമായി ബന്ധപ്പെടുക."
+          : lang === "ta"
+          ? "உங்கள் உறுப்பினர் தற்காலிகமாக நீக்கப்பட்டுள்ளது. மேகலா குழுவைத் தொடர்பு கொள்ளவும்."
+          : "Your membership is temporarily removed. Contact your Meghala Committee.";
+      return { ok: false, error: msg };
     }
     setCurrentUserId(match.id);
     return { ok: true, user: match };
@@ -165,10 +177,16 @@ export function PortalProvider({ children }) {
     setLogs((prev) => [...prev, `${currentUser.name} switched account`]);
   };
 
-  const registerMember = (form) => {
+  const registerMember = (form, lang = "en") => {
     const mob = form.mobile.trim();
     if (users.some((u) => u.mobile === mob && u.st !== "del")) {
-      return { ok: false, error: "This mobile number is already registered." };
+      const msg =
+        lang === "ml"
+          ? "ഈ മൊബൈൽ നമ്പർ ഇതിനകം രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്."
+          : lang === "ta"
+          ? "இந்த மொபைல் எண் ஏற்கனவே பதிவு செய்யப்பட்டுள்ளது."
+          : "This mobile number is already registered.";
+      return { ok: false, error: msg };
     }
     const id = (Date.now() % 100000) + 100;
     const newMember = {

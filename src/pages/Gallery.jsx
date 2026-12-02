@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { PHOTO_GALLERY } from "../data/ksmaData";
-import { pickLang } from "../data/translations";
+import { pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
 const CARD_ICONS = {
@@ -70,19 +70,20 @@ export default function Gallery({ lang = "en" }) {
           <div className="ks-photo-grid">
             {PHOTO_GALLERY.map((item, idx) => {
               const Icon = CARD_ICONS[item.icon] || ImageIcon;
+              const titleText = pickLang(lang, item.title);
               return (
                 <button
                   key={item.id}
                   type="button"
                   className={`ks-photo-card span-${item.span}`}
                   onClick={() => setActiveIndex(idx)}
-                  aria-label={`View ${item.title}`}
+                  aria-label={titleText}
                 >
-                  <img src={item.image} alt={item.title} />
+                  <img src={item.image} alt={titleText} />
                   <div className="ks-photo-overlay">
                     <span className="ks-photo-title">
                       <Icon size={15} />
-                      {item.title}
+                      {titleText}
                     </span>
                   </div>
                 </button>
@@ -98,26 +99,26 @@ export default function Gallery({ lang = "en" }) {
           onClick={() => setActiveIndex(null)}
           role="dialog"
           aria-modal="true"
-          aria-label={activeItem.title}
+          aria-label={pickLang(lang, activeItem.title)}
         >
           <div className="ks-lightbox" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               className="ks-lightbox-close"
               onClick={() => setActiveIndex(null)}
-              aria-label="Close preview"
+              aria-label={tx(lang, "Close preview", "അടയ്ക്കുക", "மூடு")}
             >
               <X size={18} />
             </button>
 
             <div className="ks-lightbox-media">
-              <img src={activeItem.image} alt={activeItem.title} />
+              <img src={activeItem.image} alt={pickLang(lang, activeItem.title)} />
             </div>
 
             <div className="ks-lightbox-foot">
               <div>
-                <strong>{activeItem.title}</strong>
-                <span>{activeItem.subtitle}</span>
+                <strong>{pickLang(lang, activeItem.title)}</strong>
+                <span>{pickLang(lang, activeItem.subtitle)}</span>
               </div>
               <div className="ks-lightbox-nav">
                 <button
@@ -127,14 +128,14 @@ export default function Gallery({ lang = "en" }) {
                       (i) => (i - 1 + PHOTO_GALLERY.length) % PHOTO_GALLERY.length
                     )
                   }
-                  aria-label="Previous photo"
+                  aria-label={tx(lang, "Previous photo", "മുമ്പത്തെ ഫോട്ടോ", "முந்தைய படம்")}
                 >
                   <ChevronLeft size={18} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveIndex((i) => (i + 1) % PHOTO_GALLERY.length)}
-                  aria-label="Next photo"
+                  aria-label={tx(lang, "Next photo", "അടുത്ത ഫോട്ടോ", "அடுத்த படம்")}
                 >
                   <ChevronRight size={18} />
                 </button>
