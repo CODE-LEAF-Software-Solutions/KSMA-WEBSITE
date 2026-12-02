@@ -68,6 +68,7 @@ export default function Home({ lang }) {
       <div className="ks-ticker">
         <div className="ks-container ks-ticker-in">
           <span className="ks-ticker-badge">
+            <span className="ks-ticker-dot" aria-hidden="true" />
             {pickLang(lang, { en: "Notices", ml: "അറിയിപ്പുകൾ", ta: "அறிவிப்புகள்" })}
           </span>
           <div className="ks-ticker-viewport">

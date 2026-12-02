@@ -65,7 +65,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 0;
+  padding: 7px 0;
 }
 
 .ks-brand-logo {
@@ -110,7 +110,7 @@
 }
 
 .ks-aakri-img {
-  height: 50px;
+  height: 44px;
   width: auto;
   object-fit: contain;
   display: block;

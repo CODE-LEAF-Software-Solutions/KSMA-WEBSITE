@@ -56,12 +56,22 @@
 
 .ks-hero {
   position: relative;
+  overflow: hidden;
   background:
     radial-gradient(640px 360px at 82% 28%, rgba(21, 128, 73, 0.08), transparent 70%),
     radial-gradient(560px 360px at 14% 20%, rgba(22, 89, 153, 0.07), transparent 70%),
     linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
-  padding: 28px 0 42px;
+  padding: clamp(16px, 2.2vh, 26px) 0 clamp(18px, 2.6vh, 28px);
   border-bottom: 1px solid var(--line-soft);
+}
+
+@media (min-width: 1025px) and (min-height: 640px) {
+  .ks-hero {
+    min-height: calc(100dvh - 174px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
 }
 
 .ks-hero-grid {
@@ -87,22 +97,22 @@
 }
 
 .ks-hero-desc {
-  margin-top: 14px;
-  font-size: 15px;
+  margin-top: 12px;
+  font-size: clamp(14px, 1.1vw, 15px);
   color: var(--muted);
   max-width: 490px;
-  line-height: 1.65;
+  line-height: 1.6;
 }
 
 .ks-hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 22px;
+  margin-top: 18px;
 }
 
 .ks-hero-footnote {
-  margin-top: 16px;
+  margin-top: 14px;
   font-size: 11.5px;
   color: var(--muted-light);
   font-weight: 600;
@@ -110,11 +120,38 @@
 
 .ks-hero-visual {
   position: relative;
+  display: flex;
+  justify-content: center;
   animation: ksSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
 }
 
+.ks-hero-visual::before {
+  content: "";
+  position: absolute;
+  inset: 8% 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(21, 128, 73, 0.16) 0%, rgba(13, 56, 103, 0.08) 48%, transparent 72%);
+  filter: blur(22px);
+  pointer-events: none;
+  animation: ksGlowPulse 6s ease-in-out infinite;
+}
+
+@keyframes ksGlowPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
 .ks-hero-visual img {
-  width: 100%;
+  position: relative;
+  width: auto;
+  max-width: 100%;
+  max-height: clamp(230px, 40vh, 360px);
   height: auto;
   display: block;
   object-fit: contain;
@@ -129,9 +166,9 @@
 .ks-pillar-bar {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  margin-top: 22px;
-  padding: 16px 20px;
+  gap: 12px;
+  margin-top: clamp(14px, 2.2vh, 22px);
+  padding: 12px 18px;
   background: #ffffff;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
@@ -145,12 +182,22 @@
   gap: 12px;
   padding: 6px 8px;
   border-radius: 10px;
-  transition: transform 0.2s ease, background 0.2s ease;
+  transition: transform 0.22s ease, background 0.22s ease;
+  animation: ksSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+.ks-pillar-item:nth-child(1) { animation-delay: 0.18s; }
+.ks-pillar-item:nth-child(2) { animation-delay: 0.24s; }
+.ks-pillar-item:nth-child(3) { animation-delay: 0.30s; }
+.ks-pillar-item:nth-child(4) { animation-delay: 0.36s; }
 
 .ks-pillar-item:hover {
   transform: translateY(-2px);
   background: #f8fbff;
+}
+
+.ks-pillar-item:hover .ks-pillar-icon {
+  transform: scale(1.08);
 }
 
 .ks-pillar-icon {
@@ -160,6 +207,7 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ks-pillar-icon.blue { background: #e8f1fc; color: var(--navy-800); }
@@ -1753,6 +1801,9 @@
 }
 
 .ks-ticker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--navy-800);
   color: #ffffff;
   font-size: 10px;
@@ -1762,6 +1813,21 @@
   padding: 3px 9px;
   border-radius: 6px;
   white-space: nowrap;
+}
+
+.ks-ticker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7);
+  animation: ksLiveDot 2s infinite;
+}
+
+@keyframes ksLiveDot {
+  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.75); }
+  70% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
 }
 
 .ks-ticker-viewport {
@@ -2375,6 +2441,36 @@
   border-color: #c5d5ea;
 }
 
+/* Image zoom hover & scroll reveal animations */
+.ks-event-media img,
+.ks-gallery-tile img,
+.ks-member-photo img,
+.ks-flag-media img,
+.ks-about-photo img {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ks-event-card:hover .ks-event-media img,
+.ks-gallery-tile:hover img,
+.ks-member-card:hover .ks-member-photo img,
+.ks-flag-card:hover .ks-flag-media img,
+.ks-about-photo:hover img {
+  transform: scale(1.045);
+}
+
+.ks-anim-ready .ks-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--ks-delay, 0ms),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--ks-delay, 0ms);
+}
+
+.ks-anim-ready .ks-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .ks-modal,
 .ks-lightbox {
   animation: ksModalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -2642,12 +2738,20 @@
   .ks-page,
   .ks-hero-copy,
   .ks-hero-visual,
+  .ks-hero-visual::before,
   .ks-hero-visual img,
   .ks-pillar-bar,
+  .ks-pillar-item,
+  .ks-ticker-dot,
   .ks-ticker-track,
   .ks-modal,
   .ks-lightbox {
     animation: none !important;
+  }
+  .ks-anim-ready .ks-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
 
@@ -2680,13 +2784,17 @@
   }
   .ks-page,
   .ks-section,
-  .ks-portal-stack {
+  .ks-portal-stack,
+  .ks-anim-ready .ks-reveal {
     padding: 0 !important;
     margin: 0 !important;
     gap: 0 !important;
     min-height: 0 !important;
     height: auto !important;
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
   .ks-container {
     width: 100% !important;

@@ -24,6 +24,64 @@ function ScrollToTop() {
   return null;
 }
 
+function ScrollRevealController() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const targets = Array.from(
+      document.querySelectorAll(
+        "main .ks-section:not(.ks-hero), main .ks-event-card, main .ks-member-card, main .ks-notice-card, main .ks-value-card, main .ks-quote-card, main .ks-flag-card, main .ks-gallery-tile, main .ks-photo-card, main .ks-dark-banner, main .ks-vm-card, main .ks-dir-stat"
+      )
+    );
+    if (!targets.length) return;
+
+    if (!("IntersectionObserver" in window)) {
+      targets.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
+    document.documentElement.classList.add("ks-anim-ready");
+    targets.forEach((el, idx) => {
+      const rect = el.getBoundingClientRect();
+      el.classList.add("ks-reveal");
+      el.style.setProperty("--ks-delay", `${Math.min((idx % 6) * 55, 275)}ms`);
+      if (rect.top < window.innerHeight * 0.96) {
+        el.classList.add("is-visible");
+      }
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+    );
+
+    targets.forEach((el) => {
+      if (!el.classList.contains("is-visible")) {
+        observer.observe(el);
+      }
+    });
+
+    const fallbackTimer = window.setTimeout(() => {
+      targets.forEach((el) => el.classList.add("is-visible"));
+    }, 1800);
+
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      observer.disconnect();
+    };
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   const [lang, setLang] = useState("en");
   const [membershipOpen, setMembershipOpen] = useState(false);
@@ -32,6 +90,7 @@ export default function App() {
     <PortalProvider>
       <BrowserRouter>
         <ScrollToTop />
+        <ScrollRevealController />
         <Navbar
           lang={lang}
           setLang={setLang}
