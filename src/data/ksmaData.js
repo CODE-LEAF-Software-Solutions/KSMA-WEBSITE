@@ -1,0 +1,588 @@
+export const KSMA_ORG = {
+  shortName: "KSMA",
+  fullName: "Kerala Scrap Merchants Association",
+  regNo: "EKM/TC/614/2017",
+  topRegNo: "EKM/TC/614/2017",
+  established: "2017",
+  headOfficeShort: "Aluva, Ernakulam",
+  helpline: "+91 9656 884 000",
+  grievancePhone: "+91 9656 884 000",
+  secondaryPhone: "+91 94469 64444",
+  aakriCare: "+91 9656 884 000",
+  aakriCareFull: "+91 9656 884 000",
+  supportPhone: "94469 64444",
+  email: "ksmastate@gmail.com",
+  noticeEmail: "ksmastate@gmail.com",
+  aakriEmail: "ksmastate@gmail.com",
+  grievanceEmail: "ksmastate@gmail.com",
+  membershipEmail: "ksmastate@gmail.com",
+  officeAddress:
+    "Door No. VP1/35F, Marampally, Aluva, Ernakulam – 683 105",
+  aakriAddress:
+    "T.V.S Junction, Old Road (N.H), South Kalamassery, Ernakulam, Kerala - India 683104",
+  officeHours: "Mon–Sat: 9:00 AM – 6:00 PM",
+  whatsapp: "919446964444",
+  taglineMl: "ഭൂമിയെ സംരക്ഷിക്കാൻ കൈകോർക്കൂ.. പുനരുപയോഗത്തിലൂടെ...",
+  taglineTa: "பூமியை காக்க கைகோருங்கள் மறுபயன்பாடு மூலம்...",
+};
+
+export const KERALA_DISTRICTS = [
+  "Thiruvananthapuram",
+  "Kollam",
+  "Pathanamthitta",
+  "Alappuzha",
+  "Kottayam",
+  "Idukki",
+  "Ernakulam",
+  "Thrissur",
+  "Palakkad",
+  "Malappuram",
+  "Kozhikode",
+  "Wayanad",
+  "Kannur",
+  "Kasaragod",
+];
+
+export const ABOUT_KSMA_CONTENT = {
+  title: {
+    en: "About KSMA",
+    ml: "കെഎസ്എംഎയെക്കുറിച്ച്",
+    ta: "KSMA பற்றி",
+  },
+  subtitle: {
+    en: "A registered welfare association created in 2017.",
+    ml: "2017-ൽ രൂപീകരിച്ച രജിസ്റ്റർ ചെയ്ത വെൽഫെയർ അസോസിയേഷൻ.",
+    ta: "2017 இல் உருவாக்கப்பட்ட பதிவு செய்யப்பட்ட நலன்புரி சங்கம்.",
+  },
+  paragraphs: {
+    en: [
+      "The Kerala Scrap Merchants Association (KSMA) created in 2017, is a registered welfare association specifically created for the upliftment of the members and those involved in scrap business in Kerala.",
+      "KSMA has a strong presence in all the districts of Kerala whose aim is to consistently engage in social and cultural upliftment of its members and those affiliated to the scrap business.",
+      "The uniqueness of the association is that it not only educates and assists those associated, in different aspects financially, legally etc. but also prepares them to partake in various holistic activities.",
+    ],
+    ml: [
+      "2017-ൽ രൂപീകരിച്ച കേരള സ്ക്രാപ്പ് മർച്ചന്റ്സ് അസോസിയേഷൻ (കെഎസ്എംഎ) അംഗങ്ങളുടെയും കേരളത്തിലെ സ്ക്രാപ്പ് ബിസിനസിൽ ഏർപ്പെട്ടിരിക്കുന്നവരുടെയും ഉന്നമനത്തിനായി പ്രത്യേകം രൂപീകരിച്ച ഒരു രജിസ്റ്റർ ചെയ്ത വെൽഫെയർ അസോസിയേഷനാണ്.",
+      "കേരളത്തിലെ എല്ലാ ജില്ലകളിലും കെഎസ്എംഎയ്ക്ക് ശക്തമായ സാന്നിധ്യമുണ്ട്; അംഗങ്ങളുടെയും സ്ക്രാപ്പ് വ്യാപാരവുമായി ബന്ധപ്പെട്ടവരുടെയും സാമൂഹികവും സാംസ്കാരികവുമായ ഉന്നമനമാണ് സംഘടനയുടെ ലക്ഷ്യം.",
+      "സാമ്പത്തികമായും നിയമപരമായും മറ്റു വിവിധ മേഖലകളിലും അംഗങ്ങളെ ബോധവൽക്കരിക്കുകയും സഹായിക്കുകയും ചെയ്യുന്നതിനൊപ്പം സമഗ്രമായ പ്രവർത്തനങ്ങളിൽ പങ്കാളികളാക്കുകയും ചെയ്യുന്നു എന്നതാണ് സംഘടനയുടെ പ്രത്യേകത.",
+    ],
+    ta: [
+      "2017 இல் உருவாக்கப்பட்ட கேரள ஸ்க்ராப் வணிகர்கள் சங்கம் (KSMA) என்பது, கேரளாவில் உள்ள ஸ்க்ராப் வணிகத்தில் ஈடுபட்டுள்ள உறுப்பினர்கள் மற்றும் அவர்களது மேம்பாட்டிற்காக பிரத்யேகமாக உருவாக்கப்பட்ட பதிவு செய்யப்பட்ட நலன்புரி சங்கமாகும்.",
+      "கேரளாவின் அனைத்து மாவட்டங்களிலும் KSMA வலுவான இருப்பைக் கொண்டுள்ளது; உறுப்பினர்கள் மற்றும் ஸ்கிராப் தொழிலுடன் தொடர்புடையவர்களின் சமூக மற்றும் கலாச்சார முன்னேற்றத்தில் தொடர்ந்து ஈடுபடுவதே இதன் நோக்கமாகும்.",
+      "நிதி, சட்டம் உள்ளிட்ட பல்வேறு அம்சங்களில் தொடர்புடையவர்களுக்குக் கல்வி மற்றும் உதவி வழங்குவதோடு மட்டுமல்லாமல், பல்வேறு முழுமையான செயல்பாடுகளில் பங்கேற்கவும் அவர்களைத் தயார்படுத்துவதே இச்சங்கத்தின் தனிச்சிறப்பாகும்.",
+    ],
+  },
+};
+
+export const ABOUT_AAKRIKADA_CONTENT = {
+  title: {
+    en: "About Aakrikada",
+    ml: "ആക്രിക്കടയെക്കുറിച്ച്",
+    ta: "அக்ரிகடா பற்றி",
+  },
+  subtitle: {
+    en: "Our purpose is ‘to change the way people think about scrap’.",
+    ml: "സ്ക്രാപ്പിനെക്കുറിച്ച് ആളുകൾ ചിന്തിക്കുന്ന രീതി മാറ്റുക.",
+    ta: "ஸ்கிராப் பற்றி மக்கள் நினைக்கும் விதத்தை மாற்றுவது.",
+  },
+  paragraphs: {
+    en: [
+      "Our purpose is ‘to change the way people think about scrap’. The need for sustainability cannot always be met completely with people collecting scrap from homes and business premises. There are areas where scrap collection, recycling and disposal is still a challenge.",
+      "Factors like unfair price, no unified pricing systems, lack of knowledge in handling scraps with its associated risks, improper disposal, ignorance about correct recycling methods etc are a few to name. To solve these issues the Kerala Scrap Merchants Association (KSMA) has developed a plan that rectifies all the above issues.",
+    ],
+    ml: [
+      "‘സ്ക്രാപ്പിനെക്കുറിച്ച് ആളുകൾ ചിന്തിക്കുന്ന രീതി മാറ്റുക’ എന്നതാണ് ഞങ്ങളുടെ ഉദ്ദേശം. വീടുകളിൽ നിന്നും ബിസിനസ്സ് പരിസരങ്ങളിൽ നിന്നും സ്ക്രാപ്പ് ശേഖരിക്കുന്ന ആളുകളുമായി സുസ്ഥിരതയുടെ ആവശ്യകത എല്ലായ്പ്പോഴും പൂർണ്ണമായും നിറവേറ്റാനാവില്ല. സ്ക്രാപ്പ് ശേഖരണവും പുനരുപയോഗവും നിർമാർജനവും ഇപ്പോഴും വെല്ലുവിളിയായ മേഖലകളുണ്ട്.",
+      "അന്യായമായ വില, ഏകീകൃത വിലനിർണ്ണയ സംവിധാനത്തിന്റെ അഭാവം, അപകടസാധ്യതകൾ അറിഞ്ഞ് സ്ക്രാപ്പ് കൈകാര്യം ചെയ്യുന്നതിലെ അറിവില്ലായ്മ, അനുചിതമായ നിർമാർജനം, ശരിയായ റീസൈക്ലിംഗ് രീതികളെക്കുറിച്ചുള്ള അജ്ഞത എന്നിവ അവയിൽ ചിലതാണ്. ഇവ പരിഹരിക്കാൻ കേരള സ്ക്രാപ്പ് മർച്ചന്റ്സ് അസോസിയേഷൻ (KSMA) സമഗ്രമായ പദ്ധതി ആവിഷ്കരിച്ചിട്ടുണ്ട്.",
+    ],
+    ta: [
+      "எங்களின் நோக்கம் ‘ஸ்கிராப் பற்றி மக்கள் நினைக்கும் விதத்தை மாற்றுவது’. வீடுகள் மற்றும் வணிக வளாகங்களில் இருந்து குப்பைகளை சேகரிக்கும் நபர்களால் நிலைத்தன்மைக்கான தேவையை எப்போதும் முழுமையாக பூர்த்தி செய்ய முடியாது. ஸ்கிராப் சேகரிப்பு, மறுசுழற்சி மற்றும் அகற்றல் இன்னும் சவாலாக இருக்கும் பகுதிகள் உள்ளன.",
+      "நியாயமற்ற விலை, ஒருங்கிணைந்த விலை நிர்ணய முறை இல்லாமை, அபாயங்களை உணர்ந்து ஸ்கிராப்பைக் கையாளும் அறிவு குறைபாடு, முறையற்ற அகற்றல், சரியான மறுசுழற்சி முறைகள் குறித்த அறியாமை ஆகியவை அவற்றில் சில. இவற்றைத் தீர்க்க கேரள ஸ்க்ராப் வணிகர்கள் சங்கம் (KSMA) ஒரு திட்டத்தை உருவாக்கியுள்ளது.",
+    ],
+  },
+};
+
+export const CLIENT_TESTIMONIALS = [
+  {
+    id: "q-1",
+    name: { en: "Anoop", ml: "അനൂപ്", ta: "அனூப்" },
+    quote: {
+      en: "Aakrikada has professionally carried out collection and disposal of scraps. The advantage of having the best monetary value while selling our scraps from home is really revolutionary. And they have really changed my perception of the scrap business.",
+      ml: "ആക്രിക്കട പ്രൊഫഷണലായി അവശിഷ്ടങ്ങളുടെ ശേഖരണവും നിർമാർജനവും നടത്തിയിട്ടുണ്ട്. വീട്ടിൽ നിന്ന് സ്ക്രാപ്പ് വിൽക്കുമ്പോൾ മികച്ച മൂല്യം ലഭിക്കുന്നത് ശരിക്കും വിപ്ലവകരമാണ്. സ്ക്രാപ്പ് ബിസിനസിനെക്കുറിച്ചുള്ള എന്റെ ധാരണയെ അവർ ശരിക്കും മാറ്റിമറിച്ചു.",
+      ta: "ஆக்ரிக்கடா தொழில்ரீதியாக குப்பைகளை சேகரித்து அகற்றும் பணியை மேற்கொண்டுள்ளது. வீட்டிலிருந்தே ஸ்கிராப் விற்கும்போது சிறந்த பண மதிப்பைப் பெறுவது உண்மையிலேயே புரட்சிகரமானது. ஸ்க்ராப் பிசினஸைப் பற்றிய எனது கருத்தை அவர்கள் உண்மையில் மாற்றியுள்ளனர்.",
+    },
+  },
+  {
+    id: "q-2",
+    name: { en: "Sarath", ml: "ശരത്", ta: "சரத்" },
+    quote: {
+      en: "Arrived on time with the crew and did an excellent job of fulfilling the assignment by properly gathering the scrap. We are extremely delighted with them and they left the job neat and tidy. We will be delighted to contact them again in the future.",
+      ml: "ക്രൂവിനൊപ്പം കൃത്യസമയത്ത് എത്തി, സ്ക്രാപ്പ് ശരിയായി ശേഖരിച്ച് മികച്ച ജോലി ചെയ്തു. വളരെ വൃത്തിയായും ചിട്ടയായും അവർ ജോലി പൂർത്തിയാക്കി. ഭാവിയിൽ അവരെ വീണ്ടും ബന്ധപ്പെടുന്നതിൽ ഞങ്ങൾക്ക് സന്തോഷമുണ്ട്.",
+      ta: "பணிக்குழுவினருடன் சரியான நேரத்தில் வந்து, ஸ்கிராப்பைச் சரியாகச் சேகரிப்பதன் மூலம் வேலையைச் சிறப்பாகச் செய்தார். வேலையை மிகவும் நேர்த்தியாகவும் சுத்தமாகவும் முடித்தனர். எதிர்காலத்தில் அவர்களை மீண்டும் தொடர்புகொள்வதில் நாங்கள் மகிழ்ச்சியடைவோம்.",
+    },
+  },
+];
+
+export const HERO_PILLARS = [
+  {
+    id: "districts",
+    title: "14 Districts Organized",
+    sub: "Unified scrap merchant chapters across Kerala",
+    tone: "blue",
+  },
+  {
+    id: "welfare",
+    title: "Welfare & Legal Support",
+    sub: "Merchant protection, licensing & insurance aid",
+    tone: "teal",
+  },
+  {
+    id: "recyclers",
+    title: "Aakrikada Initiative",
+    sub: "Changing the way people think about scrap",
+    tone: "green",
+  },
+  {
+    id: "relief",
+    title: "Online Membership",
+    sub: "Apply, track status & renew digital card online",
+    tone: "indigo",
+  },
+];
+
+export const HOME_ACTIVITIES = [
+  {
+    id: "act-1",
+    day: "10",
+    month: "MAR",
+    badge: "State Programme",
+    title: "Scrap collection awareness drive",
+    dateText: "State level • Kerala",
+    location: "All 14 Districts, Kerala",
+    tag: "Awareness",
+    image: "/images/event-cleanup.jpg",
+    category: "Awareness Campaigns",
+  },
+  {
+    id: "act-2",
+    day: "22",
+    month: "MAR",
+    badge: "State Programme",
+    title: "Recycling safety workshop",
+    dateText: "State level • Training",
+    location: "KSMA State Committee, Aluva",
+    tag: "Safety Workshop",
+    image: "/images/event-ppe.jpg",
+    category: "Workshops & Safety Training",
+  },
+  {
+    id: "act-3",
+    day: "08",
+    month: "APR",
+    badge: "District Meet",
+    title: "Kottayam district members meet",
+    dateText: "District level • Kottayam",
+    location: "Kottayam District Committee",
+    tag: "District Chapter",
+    image: "/images/gallery/camp-stage.jpg",
+    category: "Executive & Delegate Meetings",
+  },
+];
+
+export const FLAGSHIP_DRIVES = [
+  {
+    id: "flag-1",
+    category: "Awareness Campaigns",
+    badge: "STATE PROGRAMME",
+    subBadge: "Aakrikada & KSMA Initiative",
+    title: "Scrap collection awareness drive",
+    dateText: "State level • All 14 Districts",
+    summary:
+      "Statewide awareness drive led by KSMA chapters to promote proper scrap segregation, safe handling, unified fair pricing, and responsible recycling across households and commercial yards.",
+    image: "/images/event-cleanup.jpg",
+    metrics: [
+      { value: "14", label: "Districts Covered" },
+      { value: "State", label: "Programme Level" },
+      { value: "Active", label: "Chapter Drives" },
+    ],
+    ctaLabel: "Join Drive",
+  },
+  {
+    id: "flag-2",
+    category: "Workshops & Safety Training",
+    badge: "STATE PROGRAMME",
+    subBadge: "Safe Scrap Handling",
+    title: "Recycling safety workshop",
+    dateText: "State level • Zonal Hubs",
+    summary:
+      "Practical training workshops covering workplace safety, proper disposal, avoiding associated risks in handling scraps, and compliant recycling methods for KSMA members and yard staff.",
+    image: "/images/event-ppe.jpg",
+    metrics: [
+      { value: "State", label: "Programme Level" },
+      { value: "Safety", label: "Core Focus" },
+      { value: "Active", label: "Workshops" },
+    ],
+    ctaLabel: "Enroll Worker",
+  },
+];
+
+export const EVENTS_MEETINGS = [
+  {
+    id: "evt-1",
+    badge: "State Programme",
+    dateText: "State level • KSMA",
+    title: "Scrap collection awareness drive",
+    venue: "Statewide across Kerala",
+    desc: "Awareness campaign addressing unified pricing systems, proper disposal, and responsible scrap collection across homes and businesses.",
+    chip: "State level",
+    cta: "Join Drive",
+    category: "Awareness Campaigns",
+    image: "/images/event-cleanup.jpg",
+  },
+  {
+    id: "evt-2",
+    badge: "District Level",
+    dateText: "District • Kottayam",
+    title: "Kottayam district members meet",
+    venue: "Kottayam District Committee",
+    desc: "District members coordination session reviewing membership status, area clean-up schedules, and committee updates.",
+    chip: "Kottayam District",
+    cta: "View Notice",
+    category: "District Meets",
+    image: "/images/gallery/camp-address.jpg",
+  },
+  {
+    id: "evt-3",
+    badge: "Meghala Level",
+    dateText: "Meghala • Pala, Kottayam",
+    title: "Pala area clean-up day",
+    venue: "Pala Meghala Unit, Kottayam",
+    desc: "Meghala unit coordination drive and scrap collection point review organized with KSMA Pala area merchants.",
+    chip: "Pala, Kottayam",
+    cta: "Enquire / Contact",
+    category: "Delegate Conventions",
+    image: "/images/about-warehouse.png",
+  },
+];
+
+export const OFFICE_BEARERS = [
+  {
+    id: "ob-1",
+    name: "Muhammed Asief",
+    nameMl: "മുഹമ്മദ് ആസിഫ്",
+    initials: "MA",
+    role: "President",
+    roleMl: "സംസ്ഥാന പ്രസിഡണ്ട്",
+    roleTa: "மாநிலத் தலைவர்",
+    badge: "State",
+    location: "Kerala",
+    phone: "9847064099",
+    image: "/images/committee/photo-1.jpg",
+    tier: "State office bearers",
+  },
+  {
+    id: "ob-2",
+    name: "Mahaboob P.P",
+    nameMl: "മെഹബൂബ് പി പി",
+    initials: "MP",
+    role: "Treasurer",
+    roleMl: "സംസ്ഥാന ട്രഷറർ",
+    roleTa: "மாநிலப் பொருளாளர்",
+    badge: "State",
+    location: "Kerala",
+    phone: "9349954662",
+    image: "/images/committee/photo-2.jpg",
+    tier: "State office bearers",
+  },
+  {
+    id: "ob-3",
+    name: "Shabeer Perumbavoor",
+    nameMl: "ഷബീർ പെരുമ്പാവൂർ",
+    initials: "SP",
+    role: "Secretary",
+    roleMl: "സംസ്ഥാന സെക്രട്ടറി",
+    roleTa: "மாநிலச் செயலாளர்",
+    badge: "State",
+    location: "Perumbavoor",
+    phone: "9446964444",
+    image: "/images/committee/photo-3.jpg",
+    tier: "State office bearers",
+  },
+  {
+    id: "ob-4",
+    name: "Moidu Pattambi",
+    nameMl: "Moidu Pattambi",
+    initials: "MP",
+    role: "Working President",
+    roleMl: "വർക്കിംഗ് പ്രസിഡണ്ട്",
+    roleTa: "செயல் தலைவர்",
+    badge: "State",
+    location: "Pattambi",
+    phone: "9846304141",
+    image: "/images/committee/photo-4.jpg",
+    tier: "State office bearers",
+  },
+  {
+    id: "ob-5",
+    name: "Arshad Kannur",
+    nameMl: "Arshad Kannur",
+    initials: "AK",
+    role: "Chief Patron",
+    roleMl: "ചീഫ് പേട്രൺ",
+    roleTa: "தலைமைப் புரவலர்",
+    badge: "State",
+    location: "Kannur",
+    phone: "",
+    image: "/images/committee/photo-5.jpg",
+    tier: "State office bearers",
+  },
+];
+
+export const STEERING_MEMBERS = [
+  ...OFFICE_BEARERS.map((o) => ({
+    name: o.name,
+    nameMl: o.nameMl,
+    initials: o.initials,
+    role: o.role,
+    roleMl: o.roleMl,
+    roleTa: o.roleTa,
+    phone: o.phone,
+    image: o.image,
+    photo: Boolean(o.image),
+  })),
+  ...Array.from({ length: 9 }, () => ({
+    name: "Name to be added",
+    nameMl: "പേര് ചേർക്കും",
+    nameTa: "பெயர் சேர்க்கப்படும்",
+    role: "Vice President / Joint Secretary",
+    roleMl: "വൈസ് പ്രസിഡണ്ട് / ജോയിന്റ് സെക്രട്ടറി",
+    roleTa: "துணைத் தலைவர் / இணைச் செயலாளர்",
+    phone: "",
+    image: null,
+    photo: false,
+  })),
+];
+
+export const EXECUTIVE_MEMBERS = Array.from({ length: 28 }, (_, idx) => ({
+  id: `exec-${idx + 1}`,
+  name: "Name to be added",
+  nameMl: "പേര് ചേർക്കും",
+  nameTa: "பெயர் சேர்க்கப்படும்",
+  role: "Executive member",
+  roleMl: "എക്സിക്യൂട്ടീവ് അംഗം",
+  roleTa: "செயற்குழு உறுப்பினர்",
+}));
+
+export const NOTICES_LIST = [
+  {
+    id: "not-1",
+    category: "Meetings",
+    tags: ["Meetings", "DEMO SAMPLE", "state"],
+    title: "Annual general meeting",
+    titleMl: "വാർഷിക പൊതുയോഗം",
+    titleTa: "ஆண்டுப் பொதுக்கூட்டம்",
+    summary: "Date and venue to be confirmed by the committee.",
+    summaryMl: "തീയതിയും സ്ഥലവും കമ്മിറ്റി അറിയിക്കും.",
+    summaryTa: "தேதியும் இடமும் குழு அறிவிக்கும்.",
+    metaLeft: "2026-10-20",
+    action: "View",
+    accent: "amber",
+    fullText:
+      "Date and venue to be confirmed by the committee. Notice for the Annual General Meeting of Kerala Scrap Merchants Association (KSMA).",
+  },
+  {
+    id: "not-2",
+    category: "Campaigns",
+    tags: ["Campaigns", "DEMO SAMPLE", "state"],
+    title: "Awareness drive: safe scrap handling",
+    titleMl: "ബോധവൽക്കരണം: ആക്രി സുരക്ഷിതമായി കൈകാര്യം ചെയ്യൽ",
+    titleTa: "விழிப்புணர்வு: பழைய பொருட்களைப் பாதுகாப்பாகக் கையாளுதல்",
+    summary: "Sample notice – replace with official text.",
+    summaryMl: "മാതൃകാ അറിയിപ്പ് – ഔദ്യോഗിക വാചകം ചേർക്കുക.",
+    summaryTa: "மாதிரி அறிவிப்பு – அதிகாரப்பூர்வ உரையைச் சேர்க்கவும்.",
+    metaLeft: "2026-10-12",
+    action: "View",
+    accent: "blue",
+    fullText:
+      "Sample notice – replace with official text. Statewide awareness campaign on safe handling and recycling of scrap materials.",
+  },
+  {
+    id: "not-3",
+    category: "Meetings",
+    tags: ["Meetings", "DEMO SAMPLE", "district"],
+    title: "Kottayam district meeting",
+    summary: "District members: meeting next month, venue to follow.",
+    metaLeft: "Kottayam • 2026-10-22",
+    action: "View",
+    accent: "blue",
+    fullText:
+      "District members: meeting next month, venue to follow. Coordinated by the KSMA Kottayam District Committee.",
+  },
+  {
+    id: "not-4",
+    category: "General",
+    tags: ["General", "DEMO SAMPLE", "meghala"],
+    title: "Pala unit: collection point update",
+    summary: "Pala members: please check the new collection point details.",
+    metaLeft: "Kottayam • Pala • 2026-10-24",
+    action: "View",
+    accent: "green",
+    fullText:
+      "Pala members: please check the new collection point details issued by the Pala Meghala Committee.",
+  },
+];
+
+export const ACTION_GALLERY = [
+  {
+    id: "gal-1",
+    title: "KSMA Leadership Study Camp",
+    location: "Peace Valley",
+    image: "/images/gallery/camp-stage.jpg",
+  },
+  {
+    id: "gal-2",
+    title: "KSMA Bylaw Release",
+    location: "State Committee",
+    image: "/images/gallery/camp-bylaw.jpg",
+  },
+  {
+    id: "gal-3",
+    title: "Delegates Group Gathering",
+    location: "Kerala Chapters",
+    image: "/images/gallery/camp-group.jpg",
+  },
+  {
+    id: "gal-4",
+    title: "Interactive Merchant Forum",
+    location: "Ernakulam",
+    image: "/images/gallery/camp-forum.jpg",
+  },
+];
+
+export const PHOTO_GALLERY = [
+  {
+    id: "pg-1",
+    title: "Annual General Meeting 2024",
+    subtitle: "KSMA State Delegates & Leadership Felicitation",
+    image: "/images/gallery/agm-2024.png",
+    span: "wide",
+    icon: "calendar",
+  },
+  {
+    id: "pg-2",
+    title: "Recycling Awareness Program",
+    subtitle: "Peace Valley Convention Hall Address",
+    image: "/images/gallery/awareness-program.png",
+    span: "quarter",
+    icon: "play",
+  },
+  {
+    id: "pg-3",
+    title: "Clean Kerala Drive",
+    subtitle: "Statewide Unit Delegates Participation",
+    image: "/images/gallery/clean-kerala-drive.png",
+    span: "quarter",
+    icon: "image",
+  },
+  {
+    id: "pg-4",
+    title: "Member Training Session",
+    subtitle: "KSMA Leadership Study Camp — Peace Valley",
+    image: "/images/gallery/member-training.png",
+    span: "third",
+    icon: "image",
+  },
+  {
+    id: "pg-5",
+    title: "State Committee Meet",
+    subtitle: "Interactive Merchant Forum & Deliberations",
+    image: "/images/gallery/state-committee-meet.png",
+    span: "third",
+    icon: "image",
+  },
+  {
+    id: "pg-6",
+    title: "Statewide Delegates Session",
+    subtitle: "District Representatives Attending Training Hall",
+    image: "/images/gallery/camp-audience.jpg",
+    span: "third",
+    icon: "image",
+  },
+  {
+    id: "pg-7",
+    title: "Leadership Camp Stage Address",
+    subtitle: "State Committee Leadership Panel at Peace Valley",
+    image: "/images/gallery/camp-stage.jpg",
+    span: "wide",
+    icon: "calendar",
+  },
+  {
+    id: "pg-8",
+    title: "KSMA Bylaw Booklet Handover",
+    subtitle: "Official Bylaw Distribution to Chapter Leaders",
+    image: "/images/gallery/camp-bylaw.jpg",
+    span: "quarter",
+    icon: "image",
+  },
+  {
+    id: "pg-9",
+    title: "State President Keynote",
+    subtitle: "Muhammed Asief Addressing KSMA Delegates",
+    image: "/images/gallery/camp-president.jpg",
+    span: "quarter",
+    icon: "play",
+  },
+  {
+    id: "pg-10",
+    title: "KSMA Delegates Group Portrait",
+    subtitle: "District & Meghala Committee Members at Peace Valley",
+    image: "/images/gallery/camp-group.jpg",
+    span: "third",
+    icon: "image",
+  },
+  {
+    id: "pg-11",
+    title: "Open Forum Discussion",
+    subtitle: "Unit Leaders Sharing Field Feedback",
+    image: "/images/gallery/camp-forum.jpg",
+    span: "third",
+    icon: "image",
+  },
+  {
+    id: "pg-12",
+    title: "State & District Leaders Meetup",
+    subtitle: "Coordinating Committee Representatives",
+    image: "/images/gallery/camp-leaders.jpg",
+    span: "third",
+    icon: "image",
+  },
+];
+
+export const CORE_VALUES = [
+  {
+    id: "val-1",
+    title: "Dignity of Labor",
+    ml: "തൊഴിലിന്റെ അന്തസ്സ്",
+    desc: "Upholding the social status of recyclers as essential custodians of civic sanitation and ecological restoration.",
+    tone: "blue",
+  },
+  {
+    id: "val-2",
+    title: "Eco-Stewardship",
+    ml: "പരിസ്ഥിതി സംരക്ഷണം",
+    desc: "Reducing landfill burden through sorted zero-burn methods and KSPCB-certified recycling protocols across Kerala.",
+    tone: "green",
+  },
+  {
+    id: "val-3",
+    title: "Legal Integrity",
+    ml: "നിയമപരമായ സുതാര്യത",
+    desc: "Ensuring strict adherence to GST, weighbridge calibration, statutory e-manifests, and theft-prevention sourcing records.",
+    tone: "indigo",
+  },
+  {
+    id: "val-4",
+    title: "Solidarity & Relief",
+    ml: "സാഹോദര്യവും സഹായവും",
+    desc: "Unwavering mutual aid during industrial crises, medical emergencies, floods, and annual educational merit endowments.",
+    tone: "sky",
+  },
+];
