@@ -104,13 +104,27 @@ export default function Home({ lang }) {
       </div>
 
       {/* HERO */}
-      <section className="ks-hero">
+      <section
+        className="ks-hero"
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+          const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+          e.currentTarget.style.setProperty("--hx", `${(x * -12).toFixed(1)}px`);
+          e.currentTarget.style.setProperty("--hy", `${(y * -8).toFixed(1)}px`);
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.setProperty("--hx", "0px");
+          e.currentTarget.style.setProperty("--hy", "0px");
+        }}
+      >
         <div className="ks-hero-backdrop" aria-hidden="true">
           <img
             src="/images/hero-scrap-sunset.jpg"
             alt=""
             loading="eager"
           />
+          <span className="ks-hero-sunbeam" />
         </div>
         <div className="ks-hero-scrim" aria-hidden="true" />
 

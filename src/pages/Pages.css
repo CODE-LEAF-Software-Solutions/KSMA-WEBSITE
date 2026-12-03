@@ -60,6 +60,8 @@
   background: #f6efe2;
   padding: clamp(28px, 5vh, 52px) 0;
   border-bottom: 1px solid var(--line);
+  --hx: 0px;
+  --hy: 0px;
 }
 
 @media (min-width: 1025px) and (min-height: 620px) {
@@ -72,10 +74,12 @@
 
 .ks-hero-backdrop {
   position: absolute;
-  inset: 0;
+  inset: -14px;
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
+  transform: translate3d(var(--hx), var(--hy), 0);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   animation: ksHeroFadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -85,24 +89,53 @@
   object-fit: cover;
   object-position: left center;
   transform-origin: 28% 55%;
-  animation: ksHeroPan 18s ease-in-out infinite alternate;
+  will-change: transform;
+  animation: ksHeroPan 11s ease-in-out infinite alternate;
+}
+
+.ks-hero-sunbeam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(520px 360px at 72% 62%, rgba(255, 224, 150, 0.42), transparent 68%),
+    linear-gradient(115deg, transparent 22%, rgba(255, 248, 225, 0.24) 48%, transparent 72%);
+  background-size: 160% 160%;
+  mix-blend-mode: screen;
+  animation: ksSunShimmer 7s ease-in-out infinite alternate;
+}
+
+@keyframes ksSunShimmer {
+  0% {
+    opacity: 0.45;
+    background-position: 20% 45%;
+  }
+  100% {
+    opacity: 0.92;
+    background-position: 85% 55%;
+  }
 }
 
 @keyframes ksHeroFadeIn {
   from {
     opacity: 0;
+    filter: blur(4px);
   }
   to {
     opacity: 1;
+    filter: blur(0);
   }
 }
 
 @keyframes ksHeroPan {
   0% {
-    transform: scale(1) translate3d(0, 0, 0);
+    transform: scale(1.01) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(0.7%, -0.45%, 0);
   }
   100% {
-    transform: scale(1.045) translate3d(0.6%, -0.4%, 0);
+    transform: scale(1.09) translate3d(-0.6%, 0.35%, 0);
   }
 }
 
@@ -258,13 +291,15 @@
   }
   .ks-hero-backdrop {
     position: relative;
+    inset: auto;
     width: 100%;
     height: clamp(200px, 34vh, 270px);
+    transform: none;
     order: 1;
   }
   .ks-hero-backdrop img {
     object-position: left center;
-    animation: none;
+    animation: ksHeroPan 11s ease-in-out infinite alternate;
   }
   .ks-hero-scrim {
     display: none;
@@ -3056,6 +3091,7 @@
   .ks-hero-footnote,
   .ks-hero-backdrop,
   .ks-hero-backdrop img,
+  .ks-hero-sunbeam,
   .ks-ticker-dot,
   .ks-ticker-track,
   .ks-modal,
