@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Building2,
@@ -8,6 +8,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  Search,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -30,16 +31,70 @@ const STATS = [
   { num: `${MEGHALA_COUNT}`, label: { en: "Meghala Units (14 Districts)", ml: "മേഖലാ യൂണിറ്റുകൾ (14 ജില്ലകൾ)", ta: "மேகலா பிரிவுகள் (14 மாவட்டங்கள்)" } },
 ];
 
+const KNOWN_MEGHALA_LEADERS = {
+  "Ernakulam::Perumbavoor": {
+    name: "Shabeer Perumbavoor",
+    nameMl: "ഷബീർ പെരുമ്പാവൂർ",
+    role: { en: "State Secretary & Unit Leader", ml: "സംസ്ഥാന സെക്രട്ടറി & മേഖലാ നേതാവ്", ta: "மாநிலச் செயலாளர் & பிரிவு தலைவர்" },
+    phone: "9446964444",
+    image: "/images/committee/photo-3.jpg",
+  },
+  "Palakkad::Pattambi": {
+    name: "Moidu Pattambi",
+    nameMl: "Moidu Pattambi",
+    role: { en: "State Working President & Unit Leader", ml: "വർക്കിംഗ് പ്രസിഡണ്ട് & മേഖലാ നേതാവ്", ta: "செயல் தலைவர் & பிரிவு தலைவர்" },
+    phone: "9846304141",
+    image: "/images/committee/photo-4.jpg",
+  },
+  "Kannur::Kannur": {
+    name: "Arshad Kannur",
+    nameMl: "Arshad Kannur",
+    role: { en: "State Chief Patron & Unit Leader", ml: "ചീഫ് പേട്രൺ & മേഖലാ നേതാവ്", ta: "தலைமைப் புரவலர் & பிரிவு தலைவர்" },
+    phone: "",
+    image: "/images/committee/photo-5.jpg",
+  },
+};
+
 export default function Committee({ lang = "en" }) {
   const [openAccordions, setOpenAccordions] = useState({
     steering: true,
-    executive: true,
-    district: false,
-    meghala: false,
+    executive: false,
   });
+  const [selectedDistrict, setSelectedDistrict] = useState("Ernakulam");
+  const [selectedMeghala, setSelectedMeghala] = useState("all");
+  const [query, setQuery] = useState("");
 
   const toggle = (key) =>
     setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const handleDistrictSelect = (dist) => {
+    setSelectedDistrict(dist);
+    setSelectedMeghala("all");
+  };
+
+  const meghalaOptions =
+    selectedDistrict !== "all" ? PORTAL_AREAS[selectedDistrict] || [] : [];
+
+  const filteredDistricts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return KERALA_DISTRICTS.filter((d) => {
+      if (selectedDistrict !== "all" && d !== selectedDistrict) return false;
+      const units = PORTAL_AREAS[d] || [];
+      if (!q) return true;
+      const dMatch =
+        d.toLowerCase().includes(q) ||
+        distName(lang, d).toLowerCase().includes(q);
+      const uMatch = units.some((u) => {
+        const known = KNOWN_MEGHALA_LEADERS[`${d}::${u}`];
+        return (
+          u.toLowerCase().includes(q) ||
+          known?.name?.toLowerCase().includes(q) ||
+          known?.nameMl?.toLowerCase().includes(q)
+        );
+      });
+      return dMatch || uMatch;
+    });
+  }, [selectedDistrict, query, lang]);
 
   return (
     <div className="ks-page">
@@ -58,9 +113,9 @@ export default function Committee({ lang = "en" }) {
           </h1>
           <p className="ks-sub">
             {pickLang(lang, {
-              en: "KSMA operates through state, district, and Meghala levels. Committee members and their statutory coordination roles are listed below.",
-              ml: "സംസ്ഥാന, ജില്ലാ, മേഖലാ തലങ്ങളിലാണ് KSMA പ്രവർത്തിക്കുന്നത്. കമ്മിറ്റി അംഗങ്ങളുടെ വിവരങ്ങൾ താഴെ നൽകുന്നു.",
-              ta: "KSMA மாநில, மாவட்ட மற்றும் மேகலா நிலைகளில் செயல்படுகிறது. குழு உறுப்பினர்கள் மற்றும் அவர்களின் ஒருங்கிணைப்புப் பொறுப்புகள் கீழே பட்டியலிடப்பட்டுள்ளன.",
+              en: "KSMA operates through state, district, and Meghala levels. Browse state leaders and district-wise / Meghala-wise committees below.",
+              ml: "സംസ്ഥാന, ജില്ലാ, മേഖലാ തലങ്ങളിലാണ് KSMA പ്രവർത്തിക്കുന്നത്. സംസ്ഥാന, ജില്ലാ, മേഖലാ കമ്മിറ്റി അംഗങ്ങളെ താഴെ തിരഞ്ഞെടുത്ത് കാണാം.",
+              ta: "KSMA மாநில, மாவட்ட மற்றும் மேகலா நிலைகளில் செயல்படுகிறது. மாநில, மாவட்ட மற்றும் மேகலா குழு உறுப்பினர்களைக் கீழே காணலாம்.",
             })}
           </p>
 
@@ -244,89 +299,284 @@ export default function Committee({ lang = "en" }) {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      </section>
 
-            {/* District committees */}
-            <div className="ks-acc-box">
-              <button
-                type="button"
-                className="ks-acc-head"
-                onClick={() => toggle("district")}
-                aria-expanded={openAccordions.district}
-              >
-                <div className="ks-acc-title">
-                  <MapPin size={16} color="#0d3867" />
-                  <strong>{tx(lang, "District committees", "ജില്ലാ കമ്മിറ്റികൾ", "மாவட்ட குழுக்கள்")}</strong>
-                </div>
-                <div className="ks-acc-right">
-                  <span className="ks-count-badge">14</span>
-                  {openAccordions.district ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                </div>
-              </button>
-
-              {openAccordions.district && (
-                <div className="ks-acc-body">
-                  <div className="ks-roster-4">
-                    {KERALA_DISTRICTS.map((dist) => (
-                      <div key={dist} className="ks-roster-item">
-                        <span className="ks-avatar-ph">{dist.slice(0, 2).toUpperCase()}</span>
-                        <div>
-                          <strong>
-                            {tx(lang, `KSMA ${dist} Unit`, `KSMA ${distName(lang, dist)} യൂണിറ്റ്`, `KSMA ${distName(lang, dist)} பிரிவு`)}
-                          </strong>
-                          <small>{tx(lang, "District Committee Active", "ജില്ലാ കമ്മിറ്റി സജീവം", "மாவட்ட குழு செயலில்")}</small>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Meghala committees */}
-            <div className="ks-acc-box">
-              <button
-                type="button"
-                className="ks-acc-head"
-                onClick={() => toggle("meghala")}
-                aria-expanded={openAccordions.meghala}
-              >
-                <div className="ks-acc-title">
-                  <Building2 size={16} color="#0d3867" />
-                  <strong>{tx(lang, "Meghala committees", "മേഖലാ കമ്മിറ്റികൾ", "மேகலா குழுக்கள்")}</strong>
-                </div>
-                <div className="ks-acc-right">
-                  <span className="ks-count-badge">{MEGHALA_COUNT}</span>
-                  {openAccordions.meghala ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                </div>
-              </button>
-
-              {openAccordions.meghala && (
-                <div className="ks-acc-body">
-                  <div className="ks-roster-4">
-                    {Object.entries(PORTAL_AREAS).map(([dist, units]) => (
-                      <div key={dist} className="ks-roster-item">
-                        <span className="ks-avatar-ph">{dist.slice(0, 2).toUpperCase()}</span>
-                        <div>
-                          <strong>
-                            {distName(lang, dist)} {tx(lang, "Meghalas", "മേഖലകൾ", "மேகலாக்கள்")} ({units.length})
-                          </strong>
-                          <small>{units.join(" · ")}</small>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+      {/* District-wise & Meghala-wise Committees Browser */}
+      <section className="ks-section ks-section-soft">
+        <div className="ks-container">
+          <div className="ks-sec-head">
+            <div>
+              <span className="ks-eyebrow green">
+                <MapPin size={12} />{" "}
+                {tx(lang, "14 Districts · 76 Meghalas", "14 ജില്ലകൾ · 76 മേഖലകൾ", "14 மாவட்டங்கள் · 76 மேகலாக்கள்")}
+              </span>
+              <h2 className="ks-h2">
+                {tx(
+                  lang,
+                  "District-wise & Meghala-wise Committees",
+                  "ജില്ലാതല & മേഖലാ കമ്മിറ്റികൾ",
+                  "மாவட்ட & மேகலா வாரியான குழுக்கள்"
+                )}
+              </h2>
+              <p className="ks-sub">
+                {tx(
+                  lang,
+                  "Select a district and Meghala chapter below to view District Office Bearers and Meghala Committee members.",
+                  "ജില്ലാ ഭാരവാഹികളെയും മേഖലാ കമ്മിറ്റി അംഗങ്ങളെയും കാണാൻ താഴെ നിന്ന് ജില്ലയും മേഖലയും തിരഞ്ഞെടുക്കുക.",
+                  "மாவட்ட நிர்வாகிகள் மற்றும் மேகலா குழு உறுப்பினர்களைப் பார்க்க கீழே உள்ள மாவட்டம் மற்றும் மேகலாவைத் தேர்ந்தெடுக்கவும்."
+                )}
+              </p>
             </div>
           </div>
 
-          <div className="ks-directory-note">
+          <div className="ks-filter-panel">
+            <div className="ks-filter-controls">
+              <div className="ks-field" style={{ marginBottom: 0 }}>
+                <label>{tx(lang, "Select District", "ജില്ല തിരഞ്ഞെടുക്കുക", "மாவட்டத்தைத் தேர்ந்தெடுக்கவும்")}</label>
+                <select
+                  value={selectedDistrict}
+                  onChange={(e) => handleDistrictSelect(e.target.value)}
+                >
+                  <option value="all">{tx(lang, "All 14 Districts", "എല്ലാ 14 ജില്ലകളും", "அனைத்து 14 மாவட்டங்களும்")}</option>
+                  {KERALA_DISTRICTS.map((d) => (
+                    <option key={d} value={d}>
+                      {distName(lang, d)} ({(PORTAL_AREAS[d] || []).length})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="ks-field" style={{ marginBottom: 0 }}>
+                <label>{tx(lang, "Filter by Meghala", "മേഖല തിരഞ്ഞെടുക്കുക", "மேகலா மூலம் வடிகட்டு")}</label>
+                <select
+                  value={selectedMeghala}
+                  disabled={selectedDistrict === "all"}
+                  onChange={(e) => setSelectedMeghala(e.target.value)}
+                >
+                  <option value="all">
+                    {selectedDistrict === "all"
+                      ? tx(lang, "Select a district first", "ആദ്യം ജില്ല തിരഞ്ഞെടുക്കുക", "முதலில் மாவட்டத்தைத் தேர்ந்தெடுக்கவும்")
+                      : tx(lang, `All Meghalas (${meghalaOptions.length})`, `എല്ലാ മേഖലകളും (${meghalaOptions.length})`, `அனைத்து மேகலாக்கள் (${meghalaOptions.length})`)}
+                  </option>
+                  {meghalaOptions.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="ks-field" style={{ marginBottom: 0 }}>
+                <label>{tx(lang, "Search Chapter or Leader", "മേഖലയോ നേതാവോ തിരയുക", "பிரிவு அல்லது தலைவரைத் தேடு")}</label>
+                <div className="ks-search-box">
+                  <Search size={15} />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={tx(
+                      lang,
+                      "Search district, Meghala, or name...",
+                      "ജില്ല, മേഖല, അല്ലെങ്കിൽ പേര്...",
+                      "மாவட்டம், மேகலா அல்லது பெயர்..."
+                    )}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Quick District Pills */}
+            <div className="ks-pills" style={{ margin: "14px 0 0" }}>
+              <button
+                type="button"
+                className={`ks-pill${selectedDistrict === "all" ? " active" : ""}`}
+                onClick={() => handleDistrictSelect("all")}
+              >
+                {tx(lang, "All Districts", "എല്ലാ ജില്ലകളും", "அனைத்து மாவட்டங்கள்")}
+              </button>
+              {KERALA_DISTRICTS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  className={`ks-pill${selectedDistrict === d ? " active" : ""}`}
+                  onClick={() => handleDistrictSelect(d)}
+                >
+                  {distName(lang, d)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="ks-dist-stack">
+            {filteredDistricts.length === 0 ? (
+              <div className="ks-form-card" style={{ textAlign: "center" }}>
+                <p style={{ marginBottom: 12 }}>
+                  {tx(
+                    lang,
+                    "No matching district or Meghala committee found.",
+                    "തിരഞ്ഞ ജില്ലയോ മേഖലാ കമ്മിറ്റിയോ കണ്ടെത്തിയില്ല.",
+                    "பொருந்தக்கூடிய மாவட்டம் அல்லது மேகலா குழு இல்லை."
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="ks-btn ks-btn-outline ks-btn-sm"
+                  onClick={() => {
+                    setSelectedDistrict("all");
+                    setSelectedMeghala("all");
+                    setQuery("");
+                  }}
+                >
+                  {tx(lang, "Reset Filters", "ഫിൽട്ടർ മാറ്റുക", "வடிகட்டிகளை மீட்டமை")}
+                </button>
+              </div>
+            ) : (
+              filteredDistricts.map((dist) => {
+                const units = PORTAL_AREAS[dist] || [];
+                const q = query.trim().toLowerCase();
+                const visibleUnits = units.filter((u) => {
+                  if (selectedMeghala !== "all" && u !== selectedMeghala) return false;
+                  if (!q) return true;
+                  if (
+                    dist.toLowerCase().includes(q) ||
+                    distName(lang, dist).toLowerCase().includes(q)
+                  ) {
+                    return true;
+                  }
+                  const known = KNOWN_MEGHALA_LEADERS[`${dist}::${u}`];
+                  return (
+                    u.toLowerCase().includes(q) ||
+                    known?.name?.toLowerCase().includes(q) ||
+                    known?.nameMl?.toLowerCase().includes(q)
+                  );
+                });
+
+                const districtRoles = [
+                  {
+                    role: tx(lang, "District President", "ജില്ലാ പ്രസിഡണ്ട്", "மாவட்டத் தலைவர்"),
+                    code: "DP",
+                  },
+                  {
+                    role: tx(lang, "District Secretary", "ജില്ലാ സെക്രട്ടറി", "மாவட்டச் செயலாளர்"),
+                    code: "DS",
+                  },
+                  {
+                    role: tx(lang, "District Treasurer", "ജില്ലാ ട്രഷറർ", "மாவட்டப் பொருளாளர்"),
+                    code: "DT",
+                  },
+                ];
+
+                return (
+                  <article key={dist} className="ks-dist-block">
+                    <div className="ks-dist-head">
+                      <div>
+                        <span className="ks-tag ks-tag-blue">
+                          {tx(lang, "District Committee", "ജില്ലാ കമ്മിറ്റി", "மாவட்ட குழு")}
+                        </span>
+                        <h3>
+                          {tx(
+                            lang,
+                            `KSMA ${dist} District Committee`,
+                            `KSMA ${distName(lang, dist)} ജില്ലാ കമ്മിറ്റി`,
+                            `KSMA ${distName(lang, dist)} மாவட்ட குழு`
+                          )}
+                        </h3>
+                      </div>
+                      <span className="ks-count-badge">
+                        {units.length} {tx(lang, "Meghalas", "മേഖലകൾ", "மேகலாக்கள்")}
+                      </span>
+                    </div>
+
+                    {/* District Office Bearer Slots */}
+                    <div className="ks-roster-4" style={{ marginBottom: 18 }}>
+                      {districtRoles.map((dr) => (
+                        <div key={dr.code} className="ks-roster-item">
+                          <span className="ks-avatar-ph">{dist.slice(0, 2).toUpperCase()}</span>
+                          <div>
+                            <strong>{dr.role}</strong>
+                            <small>
+                              {tx(lang, "Name to be updated", "പേര് ഉടൻ ചേർക്കും", "பெயர் விரைவில் சேர்க்கப்படும்")}
+                            </small>
+                            <span>{distName(lang, dist)}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Meghala-wise Chapters inside this District */}
+                    <div className="ks-meghala-subhead">
+                      <strong>
+                        {tx(
+                          lang,
+                          `Meghala Committees in ${dist}`,
+                          `${distName(lang, dist)} ജില്ലയിലെ മേഖലാ കമ്മിറ്റികൾ`,
+                          `${distName(lang, dist)} மாவட்ட மேகலா குழுக்கள்`
+                        )}{" "}
+                        ({visibleUnits.length})
+                      </strong>
+                      {selectedDistrict === dist && selectedMeghala !== "all" && (
+                        <button
+                          type="button"
+                          className="ks-text-link"
+                          onClick={() => setSelectedMeghala("all")}
+                        >
+                          {tx(lang, "Show all Meghalas", "എല്ലാ മേഖലകളും കാണിക്കുക", "அனைத்து மேகலாக்களையும் காட்டு")}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="ks-roster-4">
+                      {visibleUnits.map((unit) => {
+                        const known = KNOWN_MEGHALA_LEADERS[`${dist}::${unit}`];
+                        return (
+                          <div key={unit} className="ks-roster-item">
+                            {known?.image ? (
+                              <img src={known.image} alt={known.name} />
+                            ) : (
+                              <span className="ks-avatar-ph">
+                                {unit.slice(0, 2).toUpperCase()}
+                              </span>
+                            )}
+                            <div>
+                              <strong>
+                                {unit} {tx(lang, "Meghala", "മേഖല", "மேகலா")}
+                              </strong>
+                              <small>
+                                {known
+                                  ? lang === "ml" && known.nameMl
+                                    ? known.nameMl
+                                    : known.name
+                                  : tx(
+                                      lang,
+                                      "President · Secretary · Treasurer (to be added)",
+                                      "പ്രസിഡണ്ട് · സെക്രട്ടറി · ട്രഷറർ (ചേർക്കാനുണ്ട്)",
+                                      "தலைவர் · செயலாளர் · பொருளாளர் (சேர்க்கப்படும்)"
+                                    )}
+                              </small>
+                              <span>
+                                {known
+                                  ? pickLang(lang, known.role)
+                                  : `${distName(lang, dist)} · ${tx(lang, "Active Unit", "സജീവ യൂണിറ്റ്", "செயலில் உள்ள பிரிவு")}`}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          <div className="ks-directory-note" style={{ marginTop: 22 }}>
             <Info size={15} />
             <span>
               {pickLang(lang, {
-                en: "Entries marked “Name to be added” will be filled in when the association supplies the list.",
-                ml: "അസോസിയേഷൻ പട്ടിക നൽകുമ്പോൾ “പേര് ചേർക്കും” എന്ന് കാണുന്നവ പൂരിപ്പിക്കും.",
-                ta: "சங்கம் பட்டியலை வழங்கும்போது “பெயர் சேர்க்கப்படும்” எனக் காணப்படுபவை நிரப்பப்படும்.",
+                en: "District and Meghala committee rosters marked to be added will populate automatically once verified by the respective district secretaries.",
+                ml: "ജില്ലാ, മേഖലാ കമ്മിറ്റികളിലെ ബാക്കിയുള്ള ഭാരവാഹികളുടെ പേരുകൾ അതത് ജില്ലാ സെക്രട്ടറിമാർ സ്ഥിരീകരിക്കുമ്പോൾ സ്വയം അപ്‌ഡേറ്റ് ആകും.",
+                ta: "மாவட்ட மற்றும் மேகலா குழுக்களில் சேர்க்கப்பட வேண்டிய நிர்வாகிகளின் பெயர்கள் சம்பந்தப்பட்ட மாவட்டச் செயலாளர்கள் உறுதிப்படுத்தியதும் புதுப்பிக்கப்படும்.",
               })}
             </span>
           </div>

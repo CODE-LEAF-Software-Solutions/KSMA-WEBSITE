@@ -324,19 +324,28 @@ export function PortalProvider({ children }) {
   };
 
   const publishNotice = (notice) => {
+    const rawLevel = notice.level || "state";
+    const level = rawLevel === "local" ? "meghala" : rawLevel;
+    const dist = level !== "state" ? notice.dist || "" : "";
+    const meghala = level === "meghala" ? notice.meghala || "" : "";
+    const today = new Date().toISOString().slice(0, 10);
+    const metaParts = [dist, meghala, today].filter(Boolean);
     const item = {
       id: `not-custom-${Date.now()}`,
+      level,
+      dist,
+      meghala,
       category: notice.category || "General",
-      tags: [notice.category || "General", "Official", notice.level || "state"],
+      tags: [notice.category || "General", "Official", level],
       title: notice.title,
       summary: notice.summary,
-      metaLeft: "2026-10-26",
+      metaLeft: metaParts.join(" • "),
       action: "View",
-      accent: notice.important ? "amber" : "blue",
+      accent: notice.important ? "amber" : level === "meghala" ? "green" : "blue",
       fullText: notice.summary,
     };
     setCustomNotices((prev) => [item, ...prev]);
-    setLogs((prev) => [...prev, `Notice published: ${notice.title}`]);
+    setLogs((prev) => [...prev, `Notice published (${level}): ${notice.title}`]);
   };
 
   const markAlertRead = (id) => {

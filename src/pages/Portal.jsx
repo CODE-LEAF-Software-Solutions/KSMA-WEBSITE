@@ -23,7 +23,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { BUSINESS_TYPES, STATUS_LABELS, usePortal } from "../data/portalStore";
+import { BUSINESS_TYPES, PORTAL_AREAS, STATUS_LABELS, usePortal } from "../data/portalStore";
 import { KSMA_ORG } from "../data/ksmaData";
 import { distName, pickLang, tx } from "../data/translations";
 import "./Pages.css";
@@ -216,6 +216,8 @@ export default function Portal({ lang = "en" }) {
     summary: "",
     category: "Meetings",
     level: "state",
+    dist: currentUser?.dist || "Ernakulam",
+    meghala: currentUser?.area || PORTAL_AREAS[currentUser?.dist || "Ernakulam"]?.[0] || "",
     important: false,
   });
   const [noticeSent, setNoticeSent] = useState(false);
@@ -391,13 +393,12 @@ export default function Portal({ lang = "en" }) {
     e.preventDefault();
     if (!noticeForm.title.trim()) return;
     publishNotice(noticeForm);
-    setNoticeForm({
+    setNoticeForm((prev) => ({
+      ...prev,
       title: "",
       summary: "",
-      category: "Meetings",
-      level: "state",
       important: false,
-    });
+    }));
     setNoticeSent(true);
     window.setTimeout(() => setNoticeSent(false), 3000);
   };
@@ -1326,10 +1327,48 @@ export default function Portal({ lang = "en" }) {
                   >
                     <option value="state">{tx(lang, "State level", "സംസ്ഥാന തലം", "மாநில நிலை")}</option>
                     <option value="district">{tx(lang, "District level", "ജില്ലാ തലം", "மாவட்ட நிலை")}</option>
-                    <option value="local">{tx(lang, "Meghala level", "മേഖലാ തലം", "மேகலா நிலை")}</option>
+                    <option value="meghala">{tx(lang, "Meghala level", "മേഖലാ തലം", "மேகலா நிலை")}</option>
                   </select>
                 </div>
               </div>
+              {noticeForm.level !== "state" && (
+                <div className="ks-form-grid">
+                  <div className="ks-field">
+                    <label>{tx(lang, "District", "ജില്ല", "மாவட்டம்")}</label>
+                    <select
+                      value={noticeForm.dist}
+                      onChange={(e) =>
+                        setNoticeForm({
+                          ...noticeForm,
+                          dist: e.target.value,
+                          meghala: PORTAL_AREAS[e.target.value]?.[0] || "",
+                        })
+                      }
+                    >
+                      {Object.keys(PORTAL_AREAS).map((d) => (
+                        <option key={d} value={d}>
+                          {distName(lang, d)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {noticeForm.level === "meghala" && (
+                    <div className="ks-field">
+                      <label>{tx(lang, "Meghala", "മേഖല", "மேகலா")}</label>
+                      <select
+                        value={noticeForm.meghala}
+                        onChange={(e) => setNoticeForm({ ...noticeForm, meghala: e.target.value })}
+                      >
+                        {(PORTAL_AREAS[noticeForm.dist] || []).map((a) => (
+                          <option key={a} value={a}>
+                            {a}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="ks-field">
                 <label>{tx(lang, "Summary *", "ചുരുക്കം *", "சுருக்கம் *")}</label>
                 <textarea

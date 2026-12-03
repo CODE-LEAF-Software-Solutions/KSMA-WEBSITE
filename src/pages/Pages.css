@@ -1343,6 +1343,196 @@
   color: var(--muted);
 }
 
+/* DISTRICT & MEGHALA DIRECTORY + STRUCTURED NOTICES */
+.ks-filter-panel {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 18px 20px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ks-filter-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.ks-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ks-search-box svg {
+  position: absolute;
+  left: 11px;
+  color: var(--muted-light);
+  pointer-events: none;
+}
+
+.ks-search-box input {
+  padding-left: 34px !important;
+}
+
+.ks-dist-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ks-dist-block {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ks-dist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.ks-dist-head h3 {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.ks-meghala-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--navy-800);
+}
+
+.ks-scope-cards-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 22px 0 18px;
+}
+
+.ks-scope-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ks-scope-card:hover,
+.ks-scope-card.active {
+  transform: translateY(-2px);
+  border-color: var(--navy-600);
+  box-shadow: var(--shadow-md);
+}
+
+.ks-scope-card.active {
+  background: #f2f7fe;
+}
+
+.ks-scope-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ks-scope-icon.navy { background: #eaf1fa; color: var(--navy-800); }
+.ks-scope-icon.blue { background: #e0f2fe; color: #0369a1; }
+.ks-scope-icon.green { background: var(--green-100); color: var(--green-700); }
+
+.ks-scope-card strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--navy-900);
+  line-height: 1.1;
+}
+
+.ks-scope-card span {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.ks-notice-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.ks-notice-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.ks-notice-group-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.ks-notice-scope-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ks-scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+
+.ks-scope-chip.state { background: #eaf1fa; color: var(--navy-800); }
+.ks-scope-chip.district { background: #e0f2fe; color: #0369a1; }
+.ks-scope-chip.meghala { background: var(--green-100); color: var(--green-700); }
+
+@media (max-width: 820px) {
+  .ks-filter-controls,
+  .ks-scope-cards-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* CONTACT PAGE */
 .ks-contact-head {
   display: flex;
