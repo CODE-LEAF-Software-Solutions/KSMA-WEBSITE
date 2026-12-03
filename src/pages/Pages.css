@@ -57,12 +57,9 @@
 .ks-hero {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(760px 420px at 80% 22%, rgba(21, 128, 73, 0.12), transparent 72%),
-    radial-gradient(620px 380px at 16% 18%, rgba(22, 89, 153, 0.11), transparent 70%),
-    linear-gradient(180deg, #e5effb 0%, #f2f7ff 52%, #e6f4ed 100%);
-  padding: clamp(22px, 3.2vh, 38px) 0 clamp(18px, 2.6vh, 28px);
-  border-bottom: 1px solid var(--line-soft);
+  background: #f3f7fc;
+  padding: clamp(20px, 3vh, 34px) 0 clamp(18px, 2.4vh, 26px);
+  border-bottom: 1px solid var(--line);
 }
 
 @media (min-width: 1025px) and (min-height: 640px) {
@@ -79,29 +76,34 @@
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-end;
-  animation: ksHeroFadeIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  overflow: hidden;
+  animation: ksHeroFadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ks-hero-backdrop img {
-  width: clamp(760px, 76vw, 1280px);
+  width: 100%;
   height: 100%;
-  max-width: none;
   object-fit: cover;
-  object-position: right bottom;
-  opacity: 0.96;
+  object-position: right center;
+  transform-origin: 72% 55%;
+  animation: ksHeroPan 18s ease-in-out infinite alternate;
 }
 
 @keyframes ksHeroFadeIn {
   from {
     opacity: 0;
-    transform: scale(1.02);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+  }
+}
+
+@keyframes ksHeroPan {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.045) translate3d(-0.8%, -0.5%, 0);
   }
 }
 
@@ -112,10 +114,10 @@
   z-index: 1;
   background: linear-gradient(
     90deg,
-    rgba(235, 244, 253, 0.96) 0%,
-    rgba(241, 247, 255, 0.9) 34%,
-    rgba(241, 247, 255, 0.42) 54%,
-    rgba(241, 247, 255, 0.04) 76%,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(248, 251, 255, 0.88) 36%,
+    rgba(248, 251, 255, 0.36) 56%,
+    rgba(248, 251, 255, 0.04) 78%,
     transparent 100%
   );
 }
@@ -123,7 +125,7 @@
 .ks-hero-inner {
   position: relative;
   z-index: 2;
-  padding-block: clamp(6px, 2vh, 24px);
+  padding-block: clamp(6px, 2vh, 22px);
 }
 
 .ks-hero-pillars {
@@ -132,8 +134,16 @@
 }
 
 .ks-hero-copy {
-  max-width: 520px;
-  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+  max-width: 530px;
+}
+
+.ks-hero-copy .ks-eyebrow {
+  animation: ksSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both;
+}
+
+.ks-hero-copy .ks-h1 {
+  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 @keyframes ksSlideUp {
@@ -150,9 +160,10 @@
 .ks-hero-desc {
   margin-top: 12px;
   font-size: clamp(14px, 1.1vw, 15.5px);
-  color: #36495f;
+  color: #334155;
   max-width: 490px;
-  line-height: 1.6;
+  line-height: 1.62;
+  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 
 .ks-hero-actions {
@@ -160,37 +171,39 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 20px;
+  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.20s both;
 }
 
 .ks-hero-footnote {
   margin-top: 14px;
   font-size: 11.5px;
-  color: #4f6379;
+  color: #475569;
   font-weight: 600;
+  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
 }
 
 @media (max-width: 900px) {
   .ks-hero {
+    display: flex;
+    flex-direction: column;
     padding-bottom: 18px;
   }
   .ks-hero-backdrop {
     position: relative;
-    height: clamp(200px, 34vh, 270px);
+    width: calc(100% - 28px);
+    height: clamp(190px, 32vh, 260px);
     order: 2;
-    margin: 10px 0 -8px;
+    margin: 10px 14px 4px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-md);
   }
   .ks-hero-backdrop img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center bottom;
+    object-position: 68% center;
+    animation: none;
   }
   .ks-hero-scrim {
     display: none;
-  }
-  .ks-hero {
-    display: flex;
-    flex-direction: column;
   }
   .ks-hero-inner {
     order: 1;
@@ -2967,8 +2980,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ks-page,
-  .ks-hero-copy,
+  .ks-hero-copy .ks-eyebrow,
+  .ks-hero-copy .ks-h1,
+  .ks-hero-desc,
+  .ks-hero-actions,
+  .ks-hero-footnote,
   .ks-hero-backdrop,
+  .ks-hero-backdrop img,
   .ks-pillar-bar,
   .ks-pillar-item,
   .ks-ticker-dot,

@@ -107,14 +107,24 @@ export default function Home({ lang }) {
       <section className="ks-hero">
         <div className="ks-hero-backdrop" aria-hidden="true">
           <img
-            src="/images/hero-kerala.png"
+            src="/images/hero-realistic.jpg"
             alt=""
+            loading="eager"
           />
         </div>
         <div className="ks-hero-scrim" aria-hidden="true" />
 
         <div className="ks-container ks-hero-inner">
           <div className="ks-hero-copy">
+            <span className="ks-eyebrow green">
+              <ShieldCheck size={12} />{" "}
+              {tx(
+                lang,
+                "Kerala Scrap Merchants Association · Est. 2017",
+                "കേരള സ്ക്രാപ്പ് മർച്ചന്റ്സ് അസ്സോസിയേഷൻ · 2017",
+                "கேரள ஸ்கிராப் வணிகர்கள் சங்கம் · 2017"
+              )}
+            </span>
             <h1 className="ks-h1">
               {pickLang(lang, {
                 en: "Recycle for a better planet",

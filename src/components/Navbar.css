@@ -137,15 +137,35 @@
 }
 
 .ks-nav-links a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   padding: 9px 10px;
   border-radius: 7px;
   font-size: 12.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.88);
   white-space: nowrap;
   transition: background 0.16s ease, color 0.16s ease;
+}
+
+.ks-nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: #4ade80;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ks-nav-links a:hover::after,
+.ks-nav-links a.active::after {
+  transform: scaleX(1);
 }
 
 .ks-nav-links a:hover,
@@ -236,6 +256,9 @@
     flex-direction: column;
     align-items: stretch;
     margin: 0;
+  }
+  .ks-nav-links a::after {
+    display: none;
   }
   .ks-nav-actions {
     width: 100%;
