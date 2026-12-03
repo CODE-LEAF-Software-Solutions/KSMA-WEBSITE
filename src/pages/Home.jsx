@@ -107,7 +107,7 @@ export default function Home({ lang }) {
       <section className="ks-hero">
         <div className="ks-hero-backdrop" aria-hidden="true">
           <img
-            src="/images/hero-realistic.jpg"
+            src="/images/hero-scrap-sunset.jpg"
             alt=""
             loading="eager"
           />
@@ -116,29 +116,36 @@ export default function Home({ lang }) {
 
         <div className="ks-container ks-hero-inner">
           <div className="ks-hero-copy">
-            <span className="ks-eyebrow green">
-              <ShieldCheck size={12} />{" "}
-              {tx(
-                lang,
-                "Kerala Scrap Merchants Association · Est. 2017",
-                "കേരള സ്ക്രാപ്പ് മർച്ചന്റ്സ് അസ്സോസിയേഷൻ · 2017",
-                "கேரள ஸ்கிராப் வணிகர்கள் சங்கம் · 2017"
-              )}
-            </span>
             <h1 className="ks-h1">
               {pickLang(lang, {
                 en: "Recycle for a better planet",
-                ml: "ഭൂമിയെ സംരക്ഷിക്കാൻ കൈ കോർക്കൂ പുനരുപയോഗത്തിലൂടെ",
-                ta: "பூமியை காக்க கைகோருங்கள் மறுபயன்பாடு மூலம்",
+                ml: "ഭൂമിയെ സംരക്ഷിക്കാൻ കൈ കോർക്കൂ",
+                ta: "பூமியை காக்க கைகோருங்கள்",
               })}
             </h1>
-            <p className="ks-hero-desc">
-              {pickLang(lang, {
-                en: "KSMA is a registered welfare association working for scrap merchants across Kerala. Join the association as a member and manage your membership online.",
-                ml: "കേരളത്തിലെ സ്ക്രാപ്പ് വ്യാപാരികളുടെ ക്ഷേമത്തിനായി പ്രവർത്തിക്കുന്ന രജിസ്റ്റർ ചെയ്ത സംഘടനയാണ് KSMA. അസോസിയേഷനിൽ അംഗമായി ചേർന്ന് അംഗത്വം ഓൺലൈനായി കൈകാര്യം ചെയ്യുക.",
-                ta: "KSMA என்பது கேரளாவின் ஸ்க்ராப் வணிகர்களின் நலனுக்காகப் பணியாற்றும் பதிவு செய்யப்பட்ட சங்கம். சங்கத்தில் உறுப்பினராகச் சேர்ந்து உங்கள் உறுப்பினர் பதிவை ஆன்லைனில் நிர்வகியுங்கள்.",
-              })}
+            <p className="ks-hero-tagline">
+              {tx(
+                lang,
+                "14 Districts  |  Merchant Welfare  |  Responsible Recycling  |  Sustainable Future",
+                "14 ജില്ലകൾ  |  വ്യാപാരി ക്ഷേമം  |  സുരക്ഷിത പുനരുപയോഗം  |  സുസ്ഥിര ഭാവി",
+                "14 மாவட்டங்கள்  |  வணிகர் நலன்  |  மறுசுழற்சி  |  நிலையான எதிர்காலம்"
+              )}
             </p>
+
+            <div className="ks-hero-circles">
+              {HERO_PILLARS.map((p, idx) => {
+                const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
+                return (
+                  <div key={p.id} className="ks-hero-circle-item">
+                    <span className={`ks-hero-circle ${p.tone}`}>
+                      <Icon size={24} />
+                    </span>
+                    <strong>{pickLang(lang, p.title)}</strong>
+                  </div>
+                );
+              })}
+            </div>
+
             <div className="ks-hero-actions">
               <Link to="/who-we-are" className="ks-btn ks-btn-primary">
                 {pickLang(lang, {
@@ -157,28 +164,10 @@ export default function Home({ lang }) {
               </Link>
             </div>
             <p className="ks-hero-footnote">
-              Regd. No. {KSMA_ORG.regNo} · Established {KSMA_ORG.established} · {KSMA_ORG.headOfficeShort}
+              {tx(lang, "Regd. No.", "രജി. നമ്പർ", "பதிவு எண்")} {KSMA_ORG.regNo} ·{" "}
+              {tx(lang, "Est.", "സ്ഥാപിതം", "நிறுவப்பட்டது")} {KSMA_ORG.established} ·{" "}
+              {tx(lang, KSMA_ORG.headOfficeShort, KSMA_ORG.headOfficeShortMl, KSMA_ORG.headOfficeShortTa)}
             </p>
-          </div>
-        </div>
-
-        {/* Floating 4-pillar summary card strip */}
-        <div className="ks-container ks-hero-pillars">
-          <div className="ks-pillar-bar">
-            {HERO_PILLARS.map((p, idx) => {
-              const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
-              return (
-                <div key={p.id} className="ks-pillar-item">
-                  <span className={`ks-pillar-icon ${p.tone}`}>
-                    <Icon size={18} />
-                  </span>
-                  <div>
-                    <strong>{pickLang(lang, p.title)}</strong>
-                    <span>{pickLang(lang, p.sub)}</span>
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </div>
       </section>

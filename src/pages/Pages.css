@@ -57,17 +57,16 @@
 .ks-hero {
   position: relative;
   overflow: hidden;
-  background: #f3f7fc;
-  padding: clamp(20px, 3vh, 34px) 0 clamp(18px, 2.4vh, 26px);
+  background: #f6efe2;
+  padding: clamp(28px, 5vh, 52px) 0;
   border-bottom: 1px solid var(--line);
 }
 
-@media (min-width: 1025px) and (min-height: 640px) {
+@media (min-width: 1025px) and (min-height: 620px) {
   .ks-hero {
     min-height: calc(100dvh - 174px);
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    align-items: center;
   }
 }
 
@@ -84,8 +83,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: right center;
-  transform-origin: 72% 55%;
+  object-position: left center;
+  transform-origin: 28% 55%;
   animation: ksHeroPan 18s ease-in-out infinite alternate;
 }
 
@@ -103,7 +102,7 @@
     transform: scale(1) translate3d(0, 0, 0);
   }
   100% {
-    transform: scale(1.045) translate3d(-0.8%, -0.5%, 0);
+    transform: scale(1.045) translate3d(0.6%, -0.4%, 0);
   }
 }
 
@@ -113,37 +112,32 @@
   pointer-events: none;
   z-index: 1;
   background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(248, 251, 255, 0.88) 36%,
-    rgba(248, 251, 255, 0.36) 56%,
-    rgba(248, 251, 255, 0.04) 78%,
-    transparent 100%
+    270deg,
+    rgba(255, 253, 249, 0.88) 0%,
+    rgba(255, 250, 240, 0.72) 38%,
+    rgba(255, 252, 246, 0.22) 58%,
+    transparent 78%
   );
 }
 
 .ks-hero-inner {
   position: relative;
   z-index: 2;
-  padding-block: clamp(6px, 2vh, 22px);
-}
-
-.ks-hero-pillars {
-  position: relative;
-  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .ks-hero-copy {
-  max-width: 530px;
-}
-
-.ks-hero-copy .ks-eyebrow {
-  animation: ksSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both;
+  width: min(560px, 100%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .ks-hero-copy .ks-h1 {
-  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 @keyframes ksSlideUp {
@@ -157,59 +151,133 @@
   }
 }
 
-.ks-hero-desc {
-  margin-top: 12px;
-  font-size: clamp(14px, 1.1vw, 15.5px);
-  color: #334155;
-  max-width: 490px;
-  line-height: 1.62;
+.ks-hero-tagline {
+  margin-top: 10px;
+  font-size: clamp(12.5px, 1.05vw, 14px);
+  font-weight: 600;
+  color: #1e293b;
+  letter-spacing: 0.01em;
   animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.ks-hero-circles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  width: 100%;
+  margin-top: 24px;
+}
+
+.ks-hero-circle-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: ksPopCircle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ks-hero-circle-item:nth-child(1) { animation-delay: 0.18s; }
+.ks-hero-circle-item:nth-child(2) { animation-delay: 0.26s; }
+.ks-hero-circle-item:nth-child(3) { animation-delay: 0.34s; }
+.ks-hero-circle-item:nth-child(4) { animation-delay: 0.42s; }
+
+@keyframes ksPopCircle {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ks-hero-circle {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 10px 24px rgba(10, 37, 66, 0.12);
+  display: grid;
+  place-items: center;
+  color: var(--navy-900);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background 0.25s ease;
+  animation: ksCircleFloat 5.5s ease-in-out infinite;
+}
+
+.ks-hero-circle-item:nth-child(2) .ks-hero-circle { animation-delay: 0.7s; }
+.ks-hero-circle-item:nth-child(3) .ks-hero-circle { animation-delay: 1.4s; }
+.ks-hero-circle-item:nth-child(4) .ks-hero-circle { animation-delay: 2.1s; }
+
+.ks-hero-circle.teal { color: #0f766e; }
+.ks-hero-circle.green { color: var(--green-700); }
+.ks-hero-circle.indigo { color: #1d4ed8; }
+
+@keyframes ksCircleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.ks-hero-circle-item:hover .ks-hero-circle {
+  transform: translateY(-5px) scale(1.07);
+  box-shadow: 0 14px 28px rgba(10, 37, 66, 0.18);
+  background: #ffffff;
+}
+
+.ks-hero-circle-item strong {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--navy-900);
+  line-height: 1.25;
 }
 
 .ks-hero-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
-  margin-top: 20px;
-  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.20s both;
+  margin-top: 24px;
+  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
 }
 
 .ks-hero-footnote {
   margin-top: 14px;
   font-size: 11.5px;
-  color: #475569;
+  color: #334155;
   font-weight: 600;
-  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
+  animation: ksSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both;
 }
 
 @media (max-width: 900px) {
   .ks-hero {
     display: flex;
     flex-direction: column;
-    padding-bottom: 18px;
+    padding: 0 0 22px;
+    background: linear-gradient(180deg, #fffaf0 0%, #f4f7fb 100%);
   }
   .ks-hero-backdrop {
     position: relative;
-    width: calc(100% - 28px);
-    height: clamp(190px, 32vh, 260px);
-    order: 2;
-    margin: 10px 14px 4px;
-    border-radius: 14px;
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-md);
+    width: 100%;
+    height: clamp(200px, 34vh, 270px);
+    order: 1;
   }
   .ks-hero-backdrop img {
-    object-position: 68% center;
+    object-position: left center;
     animation: none;
   }
   .ks-hero-scrim {
     display: none;
   }
   .ks-hero-inner {
-    order: 1;
+    order: 2;
+    justify-content: center;
+    padding-top: 18px;
   }
-  .ks-hero-pillars {
-    order: 3;
+  .ks-hero-circles {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 18px;
   }
 }
 
@@ -2980,15 +3048,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ks-page,
-  .ks-hero-copy .ks-eyebrow,
   .ks-hero-copy .ks-h1,
-  .ks-hero-desc,
+  .ks-hero-tagline,
+  .ks-hero-circle-item,
+  .ks-hero-circle,
   .ks-hero-actions,
   .ks-hero-footnote,
   .ks-hero-backdrop,
   .ks-hero-backdrop img,
-  .ks-pillar-bar,
-  .ks-pillar-item,
   .ks-ticker-dot,
   .ks-ticker-track,
   .ks-modal,
