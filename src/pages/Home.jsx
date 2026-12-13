@@ -156,7 +156,7 @@ export default function Home({ lang }) {
       >
         <div className="ks-hero-backdrop" aria-hidden="true">
           <img
-            src={unit.heroImage || HERO_SECTION.heroImage || "/images/hero-scrap-sunset.jpg"}
+            src={unit.heroImage || HERO_SECTION.heroImage || "/images/hero-realistic.jpg"}
             alt=""
             loading="eager"
           />

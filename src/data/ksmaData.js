@@ -46,7 +46,7 @@ export const KSMA_ORG = {
 };
 
 export const HERO_SECTION = {
-  heroImage: "/images/hero-scrap-sunset.jpg",
+  heroImage: "/images/hero-realistic.jpg",
   eyebrow: {
     en: "Kerala Scrap Merchants Association",
     ml: "കേരള സ്ക്രാപ്പ് മർച്ചന്റ്സ് അസോസിയേഷൻ",

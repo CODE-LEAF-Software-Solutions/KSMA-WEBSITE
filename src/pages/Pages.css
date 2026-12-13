@@ -3482,3 +3482,31 @@
   .ks-hero-circles { display: none; }
   .ks-hero-actions { margin-top: 18px; }
 }
+
+/* ---- v9 DESKTOP: no box; text sits on the left over the soft open part of the photo ---- */
+@media (min-width: 901px) {
+  .ks-hero-inner { justify-content: flex-start; }
+  .ks-hero-copy { width: min(560px, 100%); align-items: flex-start; text-align: left; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; }
+  .ks-hero-circles { display: none; }
+  .ks-hero-actions { justify-content: flex-start; }
+  .ks-hero-scrim { background: linear-gradient(90deg, rgba(255, 253, 249, 0.94) 0%, rgba(255, 252, 246, 0.84) 36%, rgba(255, 252, 246, 0.3) 60%, transparent 80%); }
+  .ks-hero-backdrop img { object-position: center; }
+}
+
+/* ---- v9 PHONE: the photo fills the first screen; text sits on a dark fade at the bottom ---- */
+@media (max-width: 900px) {
+  .ks-hero { display: flex; flex-direction: column; justify-content: flex-end; padding: 0; min-height: max(420px, calc(100svh - 215px)); background: #0b2a4a; border-bottom: 0; }
+  .ks-hero-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; order: 0; transform: none; }
+  .ks-hero-backdrop img { height: 100%; object-position: 62% center; animation: none; }
+  .ks-hero-sunbeam { display: none; }
+  .ks-hero-scrim { display: block; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(8, 28, 52, 0) 28%, rgba(8, 28, 52, 0.55) 58%, rgba(8, 28, 52, 0.92) 100%); }
+  .ks-hero-inner { order: 0; position: relative; z-index: 2; padding: 0 16px 22px; justify-content: flex-start; }
+  .ks-hero-copy { width: 100%; padding: 0; margin: 0; align-items: flex-start; text-align: left; }
+  .ks-hero-copy .ks-h1 { color: #ffffff; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35); font-size: clamp(28px, 8vw, 38px); margin-top: 12px; }
+  .ks-hero-tagline { color: rgba(255, 255, 255, 0.92); font-size: 14px; }
+  .ks-hero-unit-pill { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.4); color: #ffffff; }
+  .ks-hero-footnote { color: rgba(255, 255, 255, 0.78); }
+  .ks-hero-actions { margin-top: 16px; }
+  .ks-hero-actions .ks-btn-primary { background: #ffffff; color: var(--navy-900); border-color: #ffffff; box-shadow: none; }
+  .ks-hero-actions .ks-btn-outline { background: rgba(255, 255, 255, 0.12); color: #ffffff; border: 1.5px solid rgba(255, 255, 255, 0.75); }
+}
