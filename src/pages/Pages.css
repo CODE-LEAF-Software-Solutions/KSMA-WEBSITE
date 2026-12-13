@@ -3475,3 +3475,10 @@
   .ks-hero-circle-item strong { font-size: 11px; }
   .ks-hero-actions .ks-btn { flex: 1 1 140px; justify-content: center; }
 }
+
+/* ---- v8: phone hero: no box, no duplicate pillars (the About section follows right below) ---- */
+@media (max-width: 900px) {
+  .ks-hero-copy { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; box-shadow: none; border-radius: 0; width: 100%; margin: 0; padding: 16px 2px 8px; }
+  .ks-hero-circles { display: none; }
+  .ks-hero-actions { margin-top: 18px; }
+}
