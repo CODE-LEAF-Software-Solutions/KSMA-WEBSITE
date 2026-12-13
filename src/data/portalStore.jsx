@@ -44,12 +44,9 @@ export const PORTAL_AREAS = {
     "Thodupuzha"
   ],
   "Ernakulam": [
-    "Aliuva East",
-    "Aliuva West",
     "Aluva East",
     "Aluva West",
     "Angamaly",
-    "Edappalli",
     "Edappally",
     "Ernakulam",
     "Kochi",
@@ -67,7 +64,6 @@ export const PORTAL_AREAS = {
     "Thrissur"
   ],
   "Palakkad": [
-    "Aalathur",
     "Alathur",
     "Chittur",
     "Mannarkkad",
@@ -99,7 +95,6 @@ export const PORTAL_AREAS = {
   ],
   "Kannur": [
     "Kannur",
-    "Koothuparamb-Iritty",
     "Koothuparambu-Iritty",
     "Pazhayangadi",
     "Thalassery",

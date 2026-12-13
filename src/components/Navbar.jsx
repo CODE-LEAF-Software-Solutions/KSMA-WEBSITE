@@ -34,6 +34,7 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const meghalaList = PORTAL_AREAS[scope.district] || [];
+  const meghalaCount = Object.values(PORTAL_AREAS).reduce((n, l) => n + l.length, 0);
   const activeUnitText = getUnitDisplayName(scope, lang);
 
   return (
@@ -231,9 +232,9 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
                 <span>
                   {tx(
                     lang,
-                    "All 14 Districts · 76 Meghalas",
-                    "14 ജില്ലകൾ · 76 മേഖലകൾ",
-                    "14 மாவட்டங்கள் · 76 மேகலாக்கள்"
+                    `All 14 Districts · ${meghalaCount} Meghalas`,
+                    `14 ജില്ലകൾ · ${meghalaCount} മേഖലകൾ`,
+                    `14 மாவட்டங்கள் · ${meghalaCount} மேகலாக்கள்`
                   )}
                 </span>
                 <button
