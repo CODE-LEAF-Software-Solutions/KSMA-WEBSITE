@@ -39,52 +39,6 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
 
   return (
     <header className="ks-header">
-      {/* Top utility bar */}
-      <div className="ks-utility">
-        <div className="ks-container ks-utility-in">
-          <div className="ks-utility-left">
-            <a href={`tel:${KSMA_ORG.helpline.replace(/\s/g, "")}`}>
-              <Phone size={12} /> {tx(lang, "Helpline:", "ഹെൽപ്പ്‌ലൈൻ:", "உதவி எண்:")} {KSMA_ORG.helpline}
-            </a>
-            <span className="ks-hide-sm">
-              <MapPin size={12} />{" "}
-              {tx(lang, KSMA_ORG.headOfficeShort, KSMA_ORG.headOfficeShortMl, KSMA_ORG.headOfficeShortTa)}
-            </span>
-          </div>
-
-          <div className="ks-utility-right">
-            <span className="ks-hide-sm">
-              {tx(lang, "Reg. No:", "രജി. നമ്പർ:", "பதிவு எண்:")} {KSMA_ORG.topRegNo}
-            </span>
-            <div className="ks-lang-toggle" role="group" aria-label="Language toggle">
-              <button
-                type="button"
-                className={lang === "en" ? "active" : ""}
-                onClick={() => setLang("en")}
-              >
-                ENG
-              </button>
-              <span>|</span>
-              <button
-                type="button"
-                className={lang === "ml" ? "active" : ""}
-                onClick={() => setLang("ml")}
-              >
-                മലയാളം
-              </button>
-              <span>|</span>
-              <button
-                type="button"
-                className={lang === "ta" ? "active" : ""}
-                onClick={() => setLang("ta")}
-              >
-                தமிழ்
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Brand bar — KSMA + Aakri Kada Logo ALWAYS visible + How It Works button */}
       <div className="ks-brandbar">
         <div className="ks-container ks-brandbar-in">
@@ -111,6 +65,35 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
           </Link>
 
           <div className="ks-brandbar-right">
+            <a className="ks-helpline-link" href={`tel:${KSMA_ORG.helpline.replace(/\s/g, "")}`}>
+              <Phone size={14} />
+              <span>{KSMA_ORG.helpline}</span>
+            </a>
+            <div className="ks-lang-toggle ks-lang-brand" role="group" aria-label="Language toggle">
+              <button
+                type="button"
+                className={lang === "en" ? "active" : ""}
+                onClick={() => setLang("en")}
+              >
+                ENG
+              </button>
+              <span>|</span>
+              <button
+                type="button"
+                className={lang === "ml" ? "active" : ""}
+                onClick={() => setLang("ml")}
+              >
+                മലയാളം
+              </button>
+              <span>|</span>
+              <button
+                type="button"
+                className={lang === "ta" ? "active" : ""}
+                onClick={() => setLang("ta")}
+              >
+                தமிழ்
+              </button>
+            </div>
             <button
               type="button"
               className="ks-help-pill ks-help-icon"
@@ -160,6 +143,31 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
           </ul>
 
           <div className="ks-nav-actions">
+            <div className="ks-lang-toggle ks-lang-nav" role="group" aria-label="Language toggle">
+              <button
+                type="button"
+                className={lang === "en" ? "active" : ""}
+                onClick={() => setLang("en")}
+              >
+                ENG
+              </button>
+              <span>|</span>
+              <button
+                type="button"
+                className={lang === "ml" ? "active" : ""}
+                onClick={() => setLang("ml")}
+              >
+                മലയാളം
+              </button>
+              <span>|</span>
+              <button
+                type="button"
+                className={lang === "ta" ? "active" : ""}
+                onClick={() => setLang("ta")}
+              >
+                தமிழ்
+              </button>
+            </div>
             <Link
               to={currentUser ? "/portal" : "/login"}
               className="ks-nav-login"

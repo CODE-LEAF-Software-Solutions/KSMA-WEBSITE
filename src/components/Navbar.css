@@ -528,3 +528,18 @@
   .ks-aakri-top-link { padding: 3px 7px; }
   .ks-aakri-img { height: 32px; }
 }
+
+/* ---- v7: no top utility bar; language switcher lives in the main navigation ---- */
+.ks-lang-toggle { border-left: 0; padding-left: 0; gap: 2px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 99px; padding: 3px; }
+.ks-lang-toggle button { color: rgba(255, 255, 255, 0.85); font-size: 12px; padding: 5px 11px; border-radius: 99px; text-decoration: none; }
+.ks-lang-toggle button:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+.ks-lang-toggle button.active { background: #ffffff; color: var(--navy-900); text-decoration: none; }
+.ks-lang-toggle span { display: none; }
+.ks-lang-brand { display: none; background: #eef3fa; border-color: #d3deec; }
+.ks-lang-brand button { color: var(--navy-900); }
+.ks-lang-brand button:hover { background: #dfe9f6; color: var(--navy-900); }
+.ks-lang-brand button.active { background: var(--navy-900); color: #ffffff; }
+.ks-helpline-link { display: none; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--navy-900); padding: 7px 12px; border-radius: 99px; background: #eef3fa; border: 1px solid #d3deec; white-space: nowrap; }
+@media (min-width: 1200px) { .ks-helpline-link { display: inline-flex; } }
+@media (max-width: 1024px) { .ks-lang-nav { display: none; } .ks-lang-brand { display: inline-flex; } }
+@media (max-width: 560px) { .ks-lang-brand button { padding: 4px 7px; font-size: 11px; } }
