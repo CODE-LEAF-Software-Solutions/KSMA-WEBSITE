@@ -69,31 +69,6 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
               <Phone size={14} />
               <span>{KSMA_ORG.helpline}</span>
             </a>
-            <div className="ks-lang-toggle ks-lang-brand" role="group" aria-label="Language toggle">
-              <button
-                type="button"
-                className={lang === "en" ? "active" : ""}
-                onClick={() => setLang("en")}
-              >
-                ENG
-              </button>
-              <span>|</span>
-              <button
-                type="button"
-                className={lang === "ml" ? "active" : ""}
-                onClick={() => setLang("ml")}
-              >
-                മലയാളം
-              </button>
-              <span>|</span>
-              <button
-                type="button"
-                className={lang === "ta" ? "active" : ""}
-                onClick={() => setLang("ta")}
-              >
-                தமிழ்
-              </button>
-            </div>
             <button
               type="button"
               className="ks-help-pill ks-help-icon"
@@ -122,6 +97,31 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
+            <div className="ks-lang-toggle ks-lang-brand" role="group" aria-label="Language toggle">
+              <button
+                type="button"
+                className={lang === "en" ? "active" : ""}
+                onClick={() => setLang("en")}
+              >
+                ENG
+              </button>
+              <span>|</span>
+              <button
+                type="button"
+                className={lang === "ml" ? "active" : ""}
+                onClick={() => setLang("ml")}
+              >
+                മലയാളം
+              </button>
+              <span>|</span>
+              <button
+                type="button"
+                className={lang === "ta" ? "active" : ""}
+                onClick={() => setLang("ta")}
+              >
+                தமிழ்
+              </button>
+            </div>
         </div>
       </div>
 

@@ -177,7 +177,7 @@ export function buildUnitShowcase(scope, lang = "en", portalUsers = []) {
     level: scope.level,
     unitTitle: regional ? levelLabel : tx(lang, "KSMA Kerala State Committee", "KSMA കേരള സംസ്ഥാന കമ്മിറ്റി", "KSMA கேரளா மாநில குழு"),
     unitBadge: regional ? levelLabel : tx(lang, "KERALA STATE COMMITTEE", "കേരള സംസ്ഥാന കമ്മിറ്റി", "கேரளா மாநில குழு"),
-    heroImage: HERO_SECTION.heroImage || "/images/hero-scrap-sunset.jpg",
+    heroImage: HERO_SECTION.heroImage || "/images/hero-realistic.jpg",
     heroEyebrow: regional ? levelLabel : pickLang(lang, HERO_SECTION.eyebrow),
     heroHeading: regional ? tx(lang, `${regionName} KSMA Updates`, `${regionName} KSMA വിവരങ്ങൾ`, `${regionName} KSMA தகவல்கள்`) : pickLang(lang, HERO_SECTION.heading),
     heroSubline: regional ? tx(lang, "Regional notices and membership information for this area.", "ഈ മേഖലയിലെ അംഗത്വ വിവരങ്ങളും അറിയിപ്പുകളും.", "இந்தப் பகுதியின் உறுப்பினர் விவரங்களும் அறிவிப்புகளும்.") : pickLang(lang, HERO_SECTION.subline),
