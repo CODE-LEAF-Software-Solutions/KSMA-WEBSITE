@@ -1,11 +1,15 @@
 import { Link } from "react-router-dom";
 import { MessageCircle, Phone } from "lucide-react";
 import { KSMA_ORG } from "../data/ksmaData";
+import { buildUnitShowcase, useScope } from "../data/unitScope";
 import { pickLang, tx } from "../data/translations";
 import { AakriKadaMark, KsmaCrest } from "./BrandMarks";
 import "./Footer.css";
 
-export default function Footer({ lang = "en" }) {
+export default function Footer({ lang = "en", onOpenHelp }) {
+  const { scope } = useScope();
+  const unit = buildUnitShowcase(scope, lang);
+
   return (
     <footer className="ks-footer">
       <div className="ks-container">
@@ -29,14 +33,17 @@ export default function Footer({ lang = "en" }) {
 
             <div className="ks-footer-offices">
               <div>
-                <strong>{tx(lang, "KSMA State Committee office", "KSMA സംസ്ഥാന കമ്മിറ്റി ഓഫീസ്", "KSMA மாநில குழு அலுவலகம்")}</strong>
-                <p>{tx(lang, KSMA_ORG.officeAddress, KSMA_ORG.officeAddressMl, KSMA_ORG.officeAddressTa)}</p>
-                <a href={`mailto:${KSMA_ORG.email}`}>{KSMA_ORG.email}</a>
+                <strong>{unit.officeTitle}</strong>
+                <p>
+                  {scope.level === "state"
+                    ? tx(lang, "14 District Chapters & 76+ Meghala Units across Kerala", "കേരളത്തിലെ 14 ജില്ലാ യൂണിറ്റുകളും 76+ മേഖലാ കമ്മിറ്റികളും", "கேரளா முழுவதும் 14 மாவட்ட பிரிவுகள் & 76+ மேகலா குழுக்கள்")
+                    : unit.officeAddress}
+                </p>
               </div>
               <div>
-                <strong>{tx(lang, "Aakri Kada customer care", "ആക്രിക്കട കസ്റ്റമർ കെയർ", "அக்ரிகடா வாடிக்கையாளர் சேவை")}</strong>
-                <a href={`tel:${KSMA_ORG.aakriCare.replace(/\s/g, "")}`} className="ks-footer-phone">
-                  {KSMA_ORG.aakriCare}
+                <strong>{tx(lang, "KSMA Helpline", "KSMA ഹെൽപ്പ്‌ലൈൻ", "KSMA உதவி எண்")}</strong>
+                <a href={`tel:${KSMA_ORG.helpline.replace(/\s/g, "")}`} className="ks-footer-phone">
+                  {KSMA_ORG.helpline}
                 </a>
               </div>
             </div>
@@ -45,16 +52,16 @@ export default function Footer({ lang = "en" }) {
           <div className="ks-support-card">
             <h3>
               {pickLang(lang, {
-                en: "Need a support",
-                ml: "സഹായം ആവശ്യമുണ്ടോ",
-                ta: "உதவி தேவையா",
+                en: "Need support?",
+                ml: "സഹായം ആവശ്യമുണ്ടോ?",
+                ta: "உதவி தேவையா?",
               })}
             </h3>
             <p>
               {pickLang(lang, {
-                en: "Connect with our customer care executive for your queries",
-                ml: "നിങ്ങളുടെ സംശയങ്ങൾക്കായി ഞങ്ങളുടെ കസ്റ്റമർ കെയർ എക്സിക്യൂട്ടീവുമായി ബന്ധപ്പെടുക",
-                ta: "உங்கள் கேள்விகளுக்கு எங்கள் வாடிக்கையாளர் சேவை அதிகாரியுடன் இணையுங்கள்",
+                en: "Connect directly with our coordination desk on phone or WhatsApp.",
+                ml: "സംശയങ്ങൾക്ക് ഞങ്ങളുടെ ടീമുമായി ഫോണിലോ വാട്സാപ്പിലോ ബന്ധപ്പെടുക.",
+                ta: "உங்கள் கேள்விகளுக்கு தொலைபேசி அல்லது வாட்ஸ்அப்பில் தொடர்பு கொள்ளவும்.",
               })}
             </p>
             <div className="ks-support-actions">
@@ -119,8 +126,18 @@ export default function Footer({ lang = "en" }) {
               <li><Link to="/activities">{pickLang(lang, { en: "Activities", ml: "പ്രവർത്തനങ്ങൾ", ta: "செயல்பாடுகள்" })}</Link></li>
               <li><Link to="/gallery">{pickLang(lang, { en: "Photo Gallery", ml: "ഫോട്ടോ ഗാലറി", ta: "புகைப்படத் தொகுப்பு" })}</Link></li>
               <li><Link to="/notices">{pickLang(lang, { en: "Notices", ml: "അറിയിപ്പുകൾ", ta: "அறிவிப்புகள்" })}</Link></li>
-              <li><Link to="/about-aakrikada">{pickLang(lang, { en: "About Aakrikada", ml: "ആക്രിക്കടയെക്കുറിച്ച്", ta: "அக்ரிகடா பற்றி" })}</Link></li>
               <li><Link to="/contact">{pickLang(lang, { en: "Contact", ml: "ബന്ധപ്പെടുക", ta: "தொடர்பு" })}</Link></li>
+              {onOpenHelp && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenHelp}
+                    style={{ color: "#86efac", fontWeight: 700, fontSize: 13 }}
+                  >
+                    {tx(lang, "How It Works / Help", "സഹായം / ഉപയോഗരീതി", "உதவி / வழிமுறை")}
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
 

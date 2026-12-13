@@ -5,18 +5,6 @@ import { usePortal } from "../data/portalStore";
 import { pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
-const QUICK_ACCOUNTS = [
-  { mobile: "9446964444", label: { en: "Shabeer (KSMA 001454)", ml: "ഷബീർ (KSMA 001454)", ta: "ஷபீர் (KSMA 001454)" } },
-  { mobile: "9000000001", label: { en: "Active Member", ml: "സജീവ അംഗം", ta: "செயலில் உள்ள உறுப்பினர்" } },
-  { mobile: "9000000003", label: { en: "Renewal Due", ml: "പുതുക്കാനുള്ളത്", ta: "புதுப்பிக்க வேண்டியது" } },
-  { mobile: "9000000004", label: { en: "Pending Meghala", ml: "മേഖലാ അനുമതി കാത്തിരിക്കുന്നു", ta: "மேகலா ஒப்புதல் நிலுவை" } },
-  { mobile: "9000000007", label: { en: "Fee Pending", ml: "ഫീസ് അടയ്ക്കാനുണ്ട്", ta: "கட்டணம் நிலுவை" } },
-  { mobile: "9000000010", label: { en: "Meghala Admin (Pala)", ml: "മേഖലാ അഡ്മിൻ (പാലാ)", ta: "மேகலா நிர்வாகி (பாலா)" } },
-  { mobile: "9000000020", label: { en: "District Admin (Kottayam)", ml: "ജില്ലാ അഡ്മിൻ (കോട്ടയം)", ta: "மாவட்ட நிர்வாகி (கோட்டயம்)" } },
-  { mobile: "9000000030", label: { en: "State Committee", ml: "സംസ്ഥാന കമ്മിറ്റി", ta: "மாநில குழு" } },
-  { mobile: "9000000040", label: { en: "System Admin", ml: "സിസ്റ്റം അഡ്മിൻ", ta: "கணினி நிர்வாகி" } },
-];
-
 export default function Login({ lang = "en" }) {
   const { login } = usePortal();
   const navigate = useNavigate();
@@ -25,21 +13,15 @@ export default function Login({ lang = "en" }) {
   const [error, setError] = useState("");
   const [forgotOpen, setForgotOpen] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    const res = login(mobile, password, lang);
+    setError("");
+    const res = await login(mobile, password, lang);
     if (!res.ok) {
       setError(res.error);
       return;
     }
     navigate("/portal");
-  };
-
-  const quickLogin = (mob) => {
-    setMobile(mob);
-    setPassword("demo123");
-    const res = login(mob, "demo123", lang);
-    if (res.ok) navigate("/portal");
   };
 
   return (
@@ -65,7 +47,7 @@ export default function Login({ lang = "en" }) {
             </h1>
             <p>
               {pickLang(lang, {
-                en: "Use the mobile number you registered with.",
+                en: "Use your mobile number. If your phone is shared with another member, use your KSMA number instead.",
                 ml: "രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പർ ഉപയോഗിക്കുക.",
                 ta: "நீங்கள் பதிவு செய்த மொபைல் எண்ணைப் பயன்படுத்தவும்.",
               })}
@@ -82,9 +64,9 @@ export default function Login({ lang = "en" }) {
                 </label>
                 <input
                   required
-                  type="tel"
-                  inputMode="numeric"
-                  placeholder="9000000001"
+                  type="text"
+                  autoComplete="username"
+                  placeholder="9000000001 or KSMA number"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
                 />
@@ -101,7 +83,7 @@ export default function Login({ lang = "en" }) {
                 <input
                   required
                   type="password"
-                  placeholder="demo123"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
@@ -137,11 +119,10 @@ export default function Login({ lang = "en" }) {
                   <span>
                     {tx(
                       lang,
-                      "Cannot log in? Contact your Meghala Committee (demo password for all sample accounts is ",
-                      "ലോഗിൻ ചെയ്യാനാവുന്നില്ലേ? മേഖലാ കമ്മിറ്റിയുമായി ബന്ധപ്പെടുക (എല്ലാ ഡെമോ അക്കൗണ്ടുകളുടെയും പാസ്‌വേഡ്: ",
-                      "உள்நுழைய முடியவில்லையா? உங்கள் மேகலா குழுவைத் தொடர்பு கொள்ளவும் (அனைத்து மாதிரி கணக்குகளின் கடவுச்சொல்: "
+                      "Cannot log in? Contact your Meghala Committee to verify your account and reset access.",
+                      "ലോഗിൻ ചെയ്യാനാവുന്നില്ലേ? അക്കൗണ്ട് പരിശോധിക്കാനും പ്രവേശനം പുനഃക്രമീകരിക്കാനും മേഖലാ കമ്മിറ്റിയെ ബന്ധപ്പെടുക.",
+                      "உள்நுழைய முடியவில்லையா? கணக்கை சரிபார்த்து அணுகலை மீட்டமைக்க மேகலா குழுவைத் தொடர்பு கொள்ளவும்."
                     )}
-                    <strong>demo123</strong>).
                   </span>
                 </div>
               )}
@@ -158,30 +139,18 @@ export default function Login({ lang = "en" }) {
           <div className="ks-form-card">
             <span className="ks-eyebrow green">
               <ShieldCheck size={12} />{" "}
-              {tx(lang, "Demo Accounts (Password: demo123)", "ഡെമോ അക്കൗണ്ടുകൾ (പാസ്‌വേഡ്: demo123)", "மாதிரி கணக்குகள் (கடவுச்சொல்: demo123)")}
+              {tx(lang, "Secure KSMA access", "സുരക്ഷിത KSMA പ്രവേശനം", "பாதுகாப்பான KSMA அணுகல்")}
             </span>
-            <h3>{tx(lang, "Quick Portal Sign-In", "വേഗത്തിലുള്ള പോർട്ടൽ ലോഗിൻ", "விரைவான போர்டல் உள்நுழைவு")}</h3>
+            <h3>{tx(lang, "Member and committee accounts", "അംഗങ്ങളുടെയും കമ്മിറ്റികളുടെയും അക്കൗണ്ടുകൾ", "உறுப்பினர் மற்றும் குழு கணக்குகள்")}</h3>
             <p>
               {tx(
                 lang,
-                "Click any sample role below to explore the member card, application tracker, or Meghala / District / State approval queues.",
-                "അംഗത്വ കാർഡ്, അപേക്ഷാ നിലവാരം, അല്ലെങ്കിൽ മേഖലാ / ജില്ലാ / സംസ്ഥാന അനുമതി ക്യൂകൾ കാണാൻ താഴെ കൊടുത്ത ഏതെങ്കിലും റോൾ തിരഞ്ഞെടുക്കുക.",
-                "உறுப்பினர் அட்டை, விண்ணப்ப நிலை அல்லது மேகலா / மாவட்ட / மாநில ஒப்புதல் வரிசைகளைப் பார்க்க கீழே உள்ள ஏதேனும் ஒன்றை கிளிக் செய்யவும்."
+                "Sign in with the phone number and password assigned to your account. Committee access is limited to its assigned district or Meghala.",
+                "നിങ്ങളുടെ അക്കൗണ്ടിനായി നൽകിയ ഫോൺ നമ്പറും പാസ്‌വേഡും ഉപയോഗിച്ച് പ്രവേശിക്കുക. കമ്മിറ്റി പ്രവേശനം നിശ്ചയിച്ച ജില്ലയിലേക്കോ മേഖലയിലേക്കോ മാത്രമാണ്.",
+                "உங்கள் கணக்கிற்கு வழங்கப்பட்ட தொலைபேசி எண்ணும் கடவுச்சொல்லும் பயன்படுத்தி உள்நுழையவும். குழு அணுகல் ஒதுக்கப்பட்ட மாவட்டம் அல்லது மேகலாவிற்குள் மட்டுமே இருக்கும்."
               )}
             </p>
-            <div className="ks-quick-grid">
-              {QUICK_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.mobile}
-                  type="button"
-                  className="ks-quick-btn"
-                  onClick={() => quickLogin(acc.mobile)}
-                >
-                  <strong>{pickLang(lang, acc.label)}</strong>
-                  <span>{acc.mobile}</span>
-                </button>
-              ))}
-            </div>
+            <div className="ks-directory-note">{tx(lang, "New committee accounts are assigned by the KSMA system administrator. Member registration is reviewed by the local committee.", "പുതിയ കമ്മിറ്റി അക്കൗണ്ടുകൾ KSMA സിസ്റ്റം അഡ്മിനിസ്ട്രേറ്റർ നൽകുന്നു. അംഗത്വ അപേക്ഷകൾ മേഖലാ കമ്മിറ്റി പരിശോധിക്കും.", "புதிய குழு கணக்குகள் KSMA நிர்வாகியால் வழங்கப்படும். உறுப்பினர் விண்ணப்பங்களை உள்ளூர் குழு சரிபார்க்கும்.")}</div>
           </div>
         </div>
       </section>

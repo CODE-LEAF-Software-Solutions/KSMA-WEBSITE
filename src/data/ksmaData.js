@@ -36,8 +36,49 @@ export const KSMA_ORG = {
   officeHoursMl: "തിങ്കൾ–ശനി: രാവിലെ 9:00 – വൈകിട്ട് 6:00",
   officeHoursTa: "திங்கள்–சனி: காலை 9:00 – மாலை 6:00",
   whatsapp: "919446964444",
+  paymentInstructions: "Pay the membership fee to the KSMA account / UPI given by your Meghala Committee, then enter the transaction reference below. (Committee: edit this text in Admin > Website content > Organisation details.)",
+  paymentInstructionsMl: "മേഖലാ കമ്മിറ്റി നൽകിയ KSMA അക്കൗണ്ട് / UPI-യിൽ ഫീസ് അടച്ച ശേഷം ഇടപാട് റഫറൻസ് താഴെ നൽകുക.",
+  paymentInstructionsTa: "மேகலா குழு வழங்கிய KSMA கணக்கு / UPI-க்கு கட்டணம் செலுத்தி, பரிவர்த்தனை குறிப்பை கீழே உள்ளிடவும்.",
   taglineMl: "ഭൂമിയെ സംരക്ഷിക്കാൻ കൈകോർക്കൂ.. പുനരുപയോഗത്തിലൂടെ...",
   taglineTa: "பூமியை காக்க கைகோருங்கள் மறுபயன்பாடு மூலம்...",
+  ksmaLogo: "/images/ksma-logo.png",
+  aakriLogo: "/images/aakri-kada-logo.png",
+};
+
+export const HERO_SECTION = {
+  heroImage: "/images/hero-scrap-sunset.jpg",
+  eyebrow: {
+    en: "Kerala Scrap Merchants Association",
+    ml: "കേരള സ്ക്രാപ്പ് മർച്ചന്റ്സ് അസോസിയേഷൻ",
+    ta: "கேரளா ஸ்க்ராப் வணிகர்கள் சங்கம்",
+  },
+  heading: {
+    en: "Recycle for a better planet",
+    ml: "ഭൂമിയെ സംരക്ഷിക്കാൻ കൈ കോർക്കൂ",
+    ta: "பூமியை காக்க கைகோருங்கள்",
+  },
+  subline: {
+    en: "Member welfare · Responsible recycling · Kerala chapters",
+    ml: "അംഗക്ഷേമം · ഉത്തരവാദിത്തമുള്ള പുനരുപയോഗം · കേരള യൂണിറ്റുകൾ",
+    ta: "உறுப்பினர் நலன் · பொறுப்பான மறுசுழற்சி · கேரள பிரிவுகள்",
+  },
+  aboutImage: "/images/about-warehouse.png",
+  whoWeAreImage: "/images/about-crane.jpg",
+  joinBannerTitle: {
+    en: "Become part of KSMA",
+    ml: "KSMA യുടെ ഭാഗമാകൂ",
+    ta: "KSMA-வின் ஒரு பகுதியாகுங்கள்",
+  },
+  joinBannerBody: {
+    en: "Join KSMA, track your application through Meghala -> District -> State, get your digital membership card, pay and renew online, and read notices from your committee.",
+    ml: "KSMA-യിൽ ചേരുക, മേഖല -> ജില്ല -> സംസ്ഥാന അനുമതി നില അറിയുക, ഡിജിറ്റൽ കാർഡ് നേടുക, ഓൺലൈനായി പണമടച്ച് പുതുക്കുക.",
+    ta: "KSMA-இல் சேருங்கள், மேகலா -> மாவட்டம் -> மாநில ஒப்புதல் நிலையைக் கண்காணியுங்கள், டிஜிட்டல் அட்டை பெற்று ஆன்லைனில் புதுப்பிக்கவும்.",
+  },
+  grievanceHeading: {
+    en: "We Are Here to Protect and Guide Every Scrap Merchant in Kerala",
+    ml: "കേരളത്തിലെ ഓരോ ആക്രി വ്യാപാരിയെയും സംരക്ഷിക്കാനും വഴികാട്ടാനും ഞങ്ങളുണ്ട്",
+    ta: "கேரளாவில் உள்ள ஒவ்வொரு பழைய பொருட்கள் வியாபாரியையும் பாதுகாக்கவும் வழிகாட்டவும் நாங்கள் உள்ளோம்",
+  },
 };
 
 export const KERALA_DISTRICTS = [

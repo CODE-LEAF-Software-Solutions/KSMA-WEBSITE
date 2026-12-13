@@ -13,6 +13,8 @@ import {
   Users,
 } from "lucide-react";
 import { KSMA_ORG } from "../data/ksmaData";
+import { usePortal } from "../data/portalStore";
+import { buildUnitShowcase, getUnitDisplayName, useScope } from "../data/unitScope";
 import { pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
@@ -24,10 +26,10 @@ const TOPICS = [
     ta: "உறுப்பினர் விண்ணப்பம் & சரிபார்ப்பு",
   },
   {
-    value: "District Committee Support",
-    en: "District Committee Support",
-    ml: "ജില്ലാ കമ്മിറ്റി സഹായം",
-    ta: "மாவட்ட குழு உதவி",
+    value: "District / Meghala Committee Support",
+    en: "District / Meghala Committee Support",
+    ml: "ജില്ലാ / മേഖലാ കമ്മിറ്റി സഹായം",
+    ta: "மாவட்ட / மேகலா குழு உதவி",
   },
   {
     value: "KSPCB / Licensing Inquiry",
@@ -44,7 +46,12 @@ const TOPICS = [
 ];
 
 export default function Contact({ lang = "en" }) {
+  const { users, submitInquiry } = usePortal();
+  const { scope } = useScope();
+  const unit = buildUnitShowcase(scope, lang, users);
+
   const [sent, setSent] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [form, setForm] = useState({
     name: "",
     mobile: "",
@@ -53,9 +60,19 @@ export default function Contact({ lang = "en" }) {
     confirm: false,
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSent(true);
+    setSubmitError("");
+    const result = await submitInquiry({
+      name: form.name,
+      phone: form.mobile,
+      district: scope.district || "Ernakulam",
+      topic: form.topic,
+      message: form.message,
+      meghala: scope.level === "meghala" ? scope.meghala : "",
+    });
+    if (result.ok) setSent(true);
+    else setSubmitError(result.error);
   };
 
   const activeMapUrl =
@@ -68,27 +85,23 @@ export default function Contact({ lang = "en" }) {
         <div className="ks-container">
           <div className="ks-contact-head">
             <div>
-              <span className="ks-eyebrow">
-                {tx(
-                  lang,
-                  "Official Communications & Member Desk",
-                  "ഔദ്യോഗിക ആശയവിനിമയ & അംഗത്വ ഡെസ്ക്",
-                  "அதிகாரப்பூர்வ தகவல் & உறுப்பினர் பிரிவு"
-                )}
-              </span>
+              <span className="ks-eyebrow">{unit.unitBadge}</span>
               <h1 className="ks-h1">
-                {pickLang(lang, {
-                  en: "Contact Us",
-                  ml: "ഞങ്ങളുമായി ബന്ധപ്പെടുക",
-                  ta: "எங்களைத் தொடர்பு கொள்ள",
-                })}
+                {scope.level === "state"
+                  ? pickLang(lang, {
+                      en: "Contact Us",
+                      ml: "ഞങ്ങളുമായി ബന്ധപ്പെടുക",
+                      ta: "எங்களைத் தொடர்பு கொள்ள",
+                    })
+                  : `${tx(lang, "Contact", "ബന്ധപ്പെടുക", "தொடர்பு")} · ${getUnitDisplayName(scope, lang)}`}
               </h1>
               <p className="ks-sub">
-                {pickLang(lang, {
-                  en: "We are happy to help with your questions. Reach out directly to the KSMA State Secretariat or our district coordinators across Kerala.",
-                  ml: "നിങ്ങളുടെ ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാൻ ഞങ്ങൾ സദാ സന്നദ്ധരാണ്. KSMA സംസ്ഥാന സെക്രട്ടേറിയറ്റുമായോ ജില്ലാ കോഓർഡിനേറ്റർമാരുമായോ ബന്ധപ്പെടുക.",
-                  ta: "உங்கள் கேள்விகளுக்கு உதவ நாங்கள் மகிழ்ச்சியடைகிறோம். KSMA மாநில செயலகம் அல்லது கேரளா முழுவதும் உள்ள எங்கள் மாவட்ட ஒருங்கிணைப்பாளர்களைத் தொடர்பு கொள்ளவும்.",
-                })}
+                {tx(
+                  lang,
+                  `Reach out directly to ${unit.officeTitle} or our State Secretariat for membership verification, legal aid, and unit coordination.`,
+                  `അംഗത്വ പരിശോധന, നിയമ സഹായം, യൂണിറ്റ് ഏകോപനം എന്നിവയ്ക്കായി ${unit.officeTitle}-മായോ സംസ്ഥാന സെക്രട്ടേറിയറ്റുമായോ ബന്ധപ്പെടുക.`,
+                  `உறுப்பினர் சரிபார்ப்பு, சட்ட உதவி மற்றும் பிரிவு ஒருங்கிணைப்புக்காக ${unit.officeTitle} அல்லது மாநில செயலகத்தைத் தொடர்பு கொள்ளவும்.`
+                )}
               </p>
             </div>
 
@@ -105,7 +118,7 @@ export default function Contact({ lang = "en" }) {
               <div className="ks-cbadge">
                 <Phone size={16} color="#0d3867" />
                 <div>
-                  <small>{tx(lang, "STATE HELPLINE", "സംസ്ഥാന ഹെൽപ്പ്‌ലൈൻ", "மாநில உதவி எண்")}</small>
+                  <small>{tx(lang, "UNIT HELPLINE", "യൂണിറ്റ് ഹെൽപ്പ്‌ലൈൻ", "பிரிவு உதவி எண்")}</small>
                   <strong>{KSMA_ORG.grievancePhone}</strong>
                 </div>
               </div>
@@ -120,25 +133,15 @@ export default function Contact({ lang = "en" }) {
                   <span className="ks-office-icon">
                     <Building2 size={18} />
                   </span>
-                  <span className="ks-tag ks-tag-blue">
-                    {tx(lang, "Apex Secretariat", "സംസ്ഥാന സെക്രട്ടേറിയറ്റ്", "மாநில செயலகம்")}
-                  </span>
+                  <span className="ks-tag ks-tag-blue">{getUnitDisplayName(scope, lang)}</span>
                 </div>
-                <h3>
-                  {tx(
-                    lang,
-                    "KSMA State Committee Office",
-                    "KSMA സംസ്ഥാന കമ്മിറ്റി ഓഫീസ്",
-                    "KSMA மாநில குழு அலுவலகம்"
-                  )}
-                </h3>
+                <h3>{unit.officeTitle}</h3>
                 <p>
-                  <MapPin size={13} />{" "}
-                  {tx(lang, KSMA_ORG.officeAddress, KSMA_ORG.officeAddressMl, KSMA_ORG.officeAddressTa)}
+                  <MapPin size={13} /> {unit.officeAddress}
                 </p>
                 <p>
                   <Phone size={13} /> {KSMA_ORG.grievancePhone} (
-                  {tx(lang, "State Landline", "സംസ്ഥാന ഓഫീസ് നമ്പർ", "மாநில அலுவலக எண்")})
+                  {tx(lang, "Official Helpline", "ഔദ്യോഗിക ഹെൽപ്പ്‌ലൈൻ", "அதிகாரப்பூர்வ உதவி எண்")})
                 </p>
                 <p>
                   <Mail size={13} /> {KSMA_ORG.email}
@@ -153,9 +156,9 @@ export default function Contact({ lang = "en" }) {
                     <span>
                       {tx(
                         lang,
-                        "Fast response for membership, compliance & official alerts",
-                        "അംഗത്വം, നിയമ സഹായം, അറിയിപ്പുകൾ എന്നിവയ്ക്കായി വേഗത്തിലുള്ള മറുപടി",
-                        "உறுப்பினர் பதிவு, விதிமுறை & அறிவிப்புகளுக்கு விரைவான பதில்"
+                        `Fast response for ${getUnitDisplayName(scope, lang)} queries & circulars`,
+                        `${getUnitDisplayName(scope, lang)} അന്വേഷണങ്ങൾക്ക് വേഗത്തിലുള്ള മറുപടി`,
+                        `${getUnitDisplayName(scope, lang)} கேள்விகளுக்கு விரைவான பதில்`
                       )}
                     </span>
                   </div>
@@ -174,14 +177,14 @@ export default function Contact({ lang = "en" }) {
 
             <div className="ks-form-card">
               <span className="ks-eyebrow">
-                {tx(lang, "Direct Dispatch", "നേരിട്ടുള്ള സന്ദേശം", "நேரடி தகவல்")}
+                {tx(lang, "Direct Dispatch", "നേരിട്ടുള്ള സന്ദേശം", "நேரடி தகவல்")} · {getUnitDisplayName(scope, lang)}
               </span>
               <h3>
                 {tx(
                   lang,
-                  "Send a Message to State Secretariat",
-                  "സംസ്ഥാന സെക്രട്ടേറിയറ്റിലേക്ക് സന്ദേശം അയയ്ക്കുക",
-                  "மாநில செயலகத்திற்கு செய்தி அனுப்பவும்"
+                  `Send a Message to ${unit.officeTitle}`,
+                  `${unit.officeTitle}-ലേക്ക് സന്ദേശം അയയ്ക്കുക`,
+                  `${unit.officeTitle} பிரிவுக்கு செய்தி அனுப்பவும்`
                 )}
               </h3>
               <p>
@@ -199,9 +202,9 @@ export default function Contact({ lang = "en" }) {
                   <h4>
                     {tx(
                       lang,
-                      "Message Sent to Secretariat",
-                      "സെക്രട്ടേറിയറ്റിലേക്ക് സന്ദേശം അയച്ചു",
-                      "செயலகத்திற்கு செய்தி அனுப்பப்பட்டது"
+                      `Message Routed to ${getUnitDisplayName(scope, lang)} Desk`,
+                      `${getUnitDisplayName(scope, lang)} ഡെസ്കിലേക്ക് സന്ദേശം അയച്ചു`,
+                      `${getUnitDisplayName(scope, lang)} பிரிவுக்கு செய்தி அனுப்பப்பட்டது`
                     )}
                   </h4>
                   <p>
@@ -222,6 +225,7 @@ export default function Contact({ lang = "en" }) {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit}>
+                  {submitError && <p className="ks-form-error" role="alert">{submitError}</p>}
                   <div className="ks-field">
                     <label>{tx(lang, "Your Name *", "നിങ്ങളുടെ പേര് *", "உங்கள் பெயர் *")}</label>
                     <input
@@ -308,14 +312,14 @@ export default function Contact({ lang = "en" }) {
                 {tx(lang, "Geographic Reach", "ഭൂമിശാസ്ത്രപരമായ സാന്നിധ്യം", "புவியியல் அணுகல்")}
               </span>
               <h2 className="ks-h2">
-                {tx(lang, "Find Our Office on Map", "ഞങ്ങളുടെ ഓഫീസ് മാപ്പിൽ കണ്ടെത്തുക", "வரைபடத்தில் எங்கள் அலுவலகம்")}
+                {tx(lang, "Find State Head Office on Map", "സംസ്ഥാന ആസ്ഥാനം മാപ്പിൽ കണ്ടെത്തുക", "வரைபடத்தில் மாநில தலைமை அலுவலகம்")}
               </h2>
               <p className="ks-sub">
                 {tx(
                   lang,
-                  "Central administrative hub in Ernakulam District.",
-                  "എറണാകുളം ജില്ലയിലെ പ്രധാന സംസ്ഥാന ഭരണ കേന്ദ്രം.",
-                  "எர்ணாகுளம் மாவட்டத்தில் உள்ள மைய மாநில நிர்வாக அலுவலகம்."
+                  "Central administrative hub in Ernakulam District coordinating all 14 districts & 76 Meghalas.",
+                  "14 ജില്ലകളെയും 76 മേഖലകളെയും ഏകോപിപ്പിക്കുന്ന എറണാകുളം ജില്ലയിലെ പ്രധാന സംസ്ഥാന ഭരണ കേന്ദ്രം.",
+                  "14 மாவட்டங்கள் மற்றும் 76 மேகலாக்களை ஒருங்கிணைக்கும் எர்ணாகுளம் மைய மாநில நிர்வாக அலுவலகம்."
                 )}
               </p>
             </div>

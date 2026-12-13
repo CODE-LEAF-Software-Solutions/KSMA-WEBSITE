@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bell, Building2, Calendar, FileText, MapPin, Search, ShieldCheck, X } from "lucide-react";
 import { KERALA_DISTRICTS, KSMA_ORG, NOTICES_LIST } from "../data/ksmaData";
 import { PORTAL_AREAS, usePortal } from "../data/portalStore";
+import { buildUnitShowcase, getUnitDisplayName, useScope } from "../data/unitScope";
 import { NOTICE_CAT_LABELS, distName, noticeTagLabel, pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
@@ -82,15 +83,36 @@ function NoticeCard({ n, lang, onSelect }) {
 }
 
 export default function Notices({ lang = "en" }) {
-  const { customNotices } = usePortal();
-  const [scope, setScope] = useState("all");
-  const [districtFilter, setDistrictFilter] = useState("all");
-  const [meghalaFilter, setMeghalaFilter] = useState("all");
+  const { customNotices, users } = usePortal();
+  const { scope: unitScope } = useScope();
+  const unit = buildUnitShowcase(unitScope, lang, users);
+
+  const [scopeFilter, setScopeFilter] = useState(
+    unitScope.level === "state" ? "all" : unitScope.level
+  );
+  const [districtFilter, setDistrictFilter] = useState(
+    unitScope.level === "state" ? "all" : unitScope.district
+  );
+  const [meghalaFilter, setMeghalaFilter] = useState(
+    unitScope.level === "meghala" ? unitScope.meghala : "all"
+  );
   const [cat, setCat] = useState("All Notices");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
 
-  const allNotices = useMemo(() => [...customNotices, ...NOTICES_LIST], [customNotices]);
+  useEffect(() => {
+    setScopeFilter(unitScope.level === "state" ? "all" : unitScope.level);
+    setDistrictFilter(unitScope.level === "state" ? "all" : unitScope.district);
+    setMeghalaFilter(unitScope.level === "meghala" ? unitScope.meghala : "all");
+  }, [unitScope.level, unitScope.district, unitScope.meghala]);
+
+  const allNotices = useMemo(() => {
+    const base = [...customNotices, ...NOTICES_LIST];
+    if (unit.generatedNotice && !base.some((n) => n.id === unit.generatedNotice.id)) {
+      return [unit.generatedNotice, ...base];
+    }
+    return base;
+  }, [customNotices, unit.generatedNotice]);
 
   const counts = useMemo(() => {
     const c = { state: 0, district: 0, meghala: 0 };
@@ -109,8 +131,8 @@ export default function Notices({ lang = "en" }) {
   const handleDistrictChange = (d) => {
     setDistrictFilter(d);
     setMeghalaFilter("all");
-    if (d !== "all" && scope === "state") {
-      setScope("all");
+    if (d !== "all" && scopeFilter === "state") {
+      setScopeFilter("all");
     }
   };
 
@@ -118,7 +140,7 @@ export default function Notices({ lang = "en" }) {
     const q = search.trim().toLowerCase();
     return allNotices.filter((n) => {
       const nScope = inferNoticeScope(n);
-      if (scope !== "all" && nScope !== scope) return false;
+      if (scopeFilter !== "all" && nScope !== scopeFilter) return false;
       if (cat !== "All Notices" && n.category !== cat) return false;
       if (districtFilter !== "all") {
         if (nScope === "state") return false;
@@ -136,7 +158,7 @@ export default function Notices({ lang = "en" }) {
       }
       return true;
     });
-  }, [allNotices, scope, cat, districtFilter, meghalaFilter, search]);
+  }, [allNotices, scopeFilter, cat, districtFilter, meghalaFilter, search]);
 
   const grouped = useMemo(
     () => ({
@@ -148,7 +170,7 @@ export default function Notices({ lang = "en" }) {
   );
 
   const resetFilters = () => {
-    setScope("all");
+    setScopeFilter("all");
     setDistrictFilter("all");
     setMeghalaFilter("all");
     setCat("All Notices");
@@ -159,9 +181,7 @@ export default function Notices({ lang = "en" }) {
     <div className="ks-page">
       <section className="ks-section ks-top-compact">
         <div className="ks-container">
-          <span className="ks-eyebrow">
-            {tx(lang, "State · District · Meghala Circulars", "സംസ്ഥാന · ജില്ലാ · മേഖലാ അറിയിപ്പുകൾ", "மாநில · மாவட்ட · மேகலா சுற்றறிக்கைகள்")}
-          </span>
+          <span className="ks-eyebrow">{unit.unitBadge}</span>
           <h1 className="ks-h1">
             {pickLang(lang, {
               en: "Notices & Official Circulars",
@@ -170,20 +190,21 @@ export default function Notices({ lang = "en" }) {
             })}
           </h1>
           <p className="ks-sub">
-            {pickLang(lang, {
-              en: "Browse state announcements alongside district-wise and Meghala-wise unit notices across Kerala.",
-              ml: "സംസ്ഥാന അറിയിപ്പുകളും ജില്ലാതല, മേഖലാ തലത്തിലുള്ള യൂണിറ്റ് സർക്കുലറുകളും തിരഞ്ഞെടുത്ത് കാണുക.",
-              ta: "கேரளா முழுவதும் உள்ள மாநில, மாவட்ட மற்றும் மேகலா பிரிவு அறிவிப்புகளைத் தேர்ந்தெடுத்துப் பார்க்கவும்.",
-            })}
+            {tx(
+              lang,
+              `Currently highlighting ${getUnitDisplayName(unitScope, lang)}. Switch filters anytime to inspect State, District, or Meghala circulars.`,
+              `നിലവിൽ ${getUnitDisplayName(unitScope, lang)} അറിയിപ്പുകളാണ് കാണിക്കുന്നത്. സംസ്ഥാന, ജില്ലാ, മേഖലാ അറിയിപ്പുകൾ താഴെ തിരഞ്ഞെടുക്കാം.`,
+              `தற்போது ${getUnitDisplayName(unitScope, lang)} அறிவிப்புகள் காட்டப்படுகின்றன. மாநில, மாவட்ட, மேகலா சுற்றறிக்கைகளைக் கீழே வடிகட்டலாம்.`
+            )}
           </p>
 
           {/* 3 Clickable Scope Summary Cards */}
           <div className="ks-scope-cards-3">
             <button
               type="button"
-              className={`ks-scope-card${scope === "state" ? " active" : ""}`}
+              className={`ks-scope-card${scopeFilter === "state" ? " active" : ""}`}
               onClick={() => {
-                setScope(scope === "state" ? "all" : "state");
+                setScopeFilter(scopeFilter === "state" ? "all" : "state");
                 setDistrictFilter("all");
                 setMeghalaFilter("all");
               }}
@@ -199,8 +220,8 @@ export default function Notices({ lang = "en" }) {
 
             <button
               type="button"
-              className={`ks-scope-card${scope === "district" ? " active" : ""}`}
-              onClick={() => setScope(scope === "district" ? "all" : "district")}
+              className={`ks-scope-card${scopeFilter === "district" ? " active" : ""}`}
+              onClick={() => setScopeFilter(scopeFilter === "district" ? "all" : "district")}
             >
               <span className="ks-scope-icon blue">
                 <MapPin size={20} />
@@ -213,8 +234,8 @@ export default function Notices({ lang = "en" }) {
 
             <button
               type="button"
-              className={`ks-scope-card${scope === "meghala" ? " active" : ""}`}
-              onClick={() => setScope(scope === "meghala" ? "all" : "meghala")}
+              className={`ks-scope-card${scopeFilter === "meghala" ? " active" : ""}`}
+              onClick={() => setScopeFilter(scopeFilter === "meghala" ? "all" : "meghala")}
             >
               <span className="ks-scope-icon green">
                 <Building2 size={20} />
@@ -288,8 +309,8 @@ export default function Notices({ lang = "en" }) {
                   <button
                     key={s.key}
                     type="button"
-                    className={`ks-pill${scope === s.key ? " active" : ""}`}
-                    onClick={() => setScope(s.key)}
+                    className={`ks-pill${scopeFilter === s.key ? " active" : ""}`}
+                    onClick={() => setScopeFilter(s.key)}
                   >
                     {pickLang(lang, s)}
                   </button>
@@ -327,22 +348,22 @@ export default function Notices({ lang = "en" }) {
                 className="ks-btn ks-btn-outline ks-btn-sm"
                 onClick={resetFilters}
               >
-                {tx(lang, "Reset All Filters", "ഫിൽട്ടറുകൾ മാറ്റുക", "அனைத்து வடிகட்டிகளையும் மீட்டமை")}
+                {tx(lang, "Show All Circulars", "എല്ലാ അറിയിപ്പുകളും കാണിക്കുക", "அனைத்து அறிவிப்புகளையும் காட்டு")}
               </button>
             </div>
           ) : (
             <div className="ks-notice-groups">
-              {grouped.state.length > 0 && (
+              {grouped.meghala.length > 0 && (
                 <div>
                   <div className="ks-notice-group-head">
                     <h2>
-                      <ShieldCheck size={18} color="#0d3867" />{" "}
-                      {tx(lang, "State Level Circulars", "സംസ്ഥാനതല സർക്കുലറുകൾ", "மாநில அளவிலான சுற்றறிக்கைகள்")}
+                      <Building2 size={18} color="#158049" />{" "}
+                      {tx(lang, "Meghala-wise Notices", "മേഖലാതല അറിയിപ്പുകൾ", "மேகலா வாரியான அறிவிப்புகள்")}
                     </h2>
-                    <span className="ks-count-badge">{grouped.state.length}</span>
+                    <span className="ks-count-badge">{grouped.meghala.length}</span>
                   </div>
                   <div className="ks-cards-3">
-                    {grouped.state.map((n) => (
+                    {grouped.meghala.map((n) => (
                       <NoticeCard key={n.id} n={n} lang={lang} onSelect={setSelected} />
                     ))}
                   </div>
@@ -366,17 +387,17 @@ export default function Notices({ lang = "en" }) {
                 </div>
               )}
 
-              {grouped.meghala.length > 0 && (
+              {grouped.state.length > 0 && (
                 <div>
                   <div className="ks-notice-group-head">
                     <h2>
-                      <Building2 size={18} color="#158049" />{" "}
-                      {tx(lang, "Meghala-wise Notices", "മേഖലാതല അറിയിപ്പുകൾ", "மேகலா வாரியான அறிவிப்புகள்")}
+                      <ShieldCheck size={18} color="#0d3867" />{" "}
+                      {tx(lang, "State Level Circulars", "സംസ്ഥാനതല സർക്കുലറുകൾ", "மாநில அளவிலான சுற்றறிக்கைகள்")}
                     </h2>
-                    <span className="ks-count-badge">{grouped.meghala.length}</span>
+                    <span className="ks-count-badge">{grouped.state.length}</span>
                   </div>
                   <div className="ks-cards-3">
-                    {grouped.meghala.map((n) => (
+                    {grouped.state.map((n) => (
                       <NoticeCard key={n.id} n={n} lang={lang} onSelect={setSelected} />
                     ))}
                   </div>
@@ -400,7 +421,7 @@ export default function Notices({ lang = "en" }) {
                   )}
                 </strong>
                 <span>
-                  {tx(lang, "Contact State Grievance Cell:", "സംസ്ഥാന പരാതി പരിഹാര സെൽ:", "மாநில குறைதீர்ப்புப் பிரிவு:")}{" "}
+                  {tx(lang, "Contact Grievance Cell:", "പരാതി പരിഹാര സെൽ:", "குறைதீர்ப்புப் பிரிவு:")}{" "}
                   <strong>{KSMA_ORG.grievancePhone}</strong> /{" "}
                   <a href={`mailto:${KSMA_ORG.noticeEmail}`} style={{ color: "#11477d" }}>
                     {KSMA_ORG.noticeEmail}
@@ -410,7 +431,7 @@ export default function Notices({ lang = "en" }) {
             </div>
             <a
               href={`https://wa.me/${KSMA_ORG.whatsapp}?text=${encodeURIComponent(
-                "Hi KSMA Notice Desk, please add my number to official circular alerts."
+                `Hi KSMA Notice Desk, please add my number to ${getUnitDisplayName(unitScope, "en")} alerts.`
               )}`}
               target="_blank"
               rel="noreferrer"

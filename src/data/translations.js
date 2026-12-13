@@ -43,7 +43,7 @@ const NOTICE_TAG_MAP = {
   Meetings: { en: "Meetings", ml: "യോഗങ്ങൾ", ta: "கூட்டங்கள்" },
   Campaigns: { en: "Campaigns", ml: "ക്യാമ്പെയ്‌നുകൾ", ta: "பிரச்சாரங்கள்" },
   General: { en: "General", ml: "പൊതുവായത്", ta: "பொதுவானவை" },
-  "DEMO SAMPLE": { en: "OFFICIAL", ml: "ഔദ്യോഗികം", ta: "அதிகாரப்பூர்வம்" },
+  "DEMO SAMPLE": { en: "SAMPLE", ml: "മാതൃക", ta: "மாதிரி" },
   Official: { en: "Official", ml: "ഔദ്യോഗികം", ta: "அதிகாரப்பூர்வம்" },
   state: { en: "state", ml: "സംസ്ഥാനം", ta: "மாநிலம்" },
   district: { en: "district", ml: "ജില്ല", ta: "மாவட்டம்" },

@@ -1,0 +1,263 @@
+import {
+  audit, bad, checkPasswordStrength, clean, getSettings, json, normalizeLoginId, normalizedPhone, passwordHash, randomCode, requireRole, tempPassword, todayIST, uuid,
+} from "./lib.js";
+
+// Which website sections an administrator can edit from the console. The value is stored as JSON and
+// overlaid onto the built-in defaults by the website, so a missing section simply falls back to the shipped text.
+export const CONTENT_KEYS = ["heroSection", "org", "aboutKsma", "coreValues", "heroPillars", "homeActivities", "flagshipDrives", "eventsMeetings", "officeBearers", "steeringMembers", "executiveMembers", "photoGallery", "actionGallery", "noticesList"];
+const SETTING_KEYS = { fee_paise: /^\d{3,8}$/, validity_years: /^[1-9]$/, registration_open: /^[01]$/, due_warning_days: /^\d{1,3}$/, ksma_prefix: /^[A-Za-z0-9\/-]{0,12}$/ };
+const TOP = ["state", "admin"];
+
+export const adminRoutes = [
+  // ---- Website content (CMS)
+  ["GET", "/api/admin/content", async ({ env, actor }) => {
+    requireRole(actor, TOP);
+    const rows = (await env.DB.prepare("SELECT key,value_json,updated_at FROM site_content").all()).results;
+    return json({ keys: CONTENT_KEYS, content: Object.fromEntries(rows.map((r) => [r.key, { value: JSON.parse(r.value_json), updated_at: r.updated_at }])) });
+  }],
+  ["PUT", "/api/admin/content/:key", async ({ env, actor, params, body }) => {
+    requireRole(actor, TOP);
+    if (!CONTENT_KEYS.includes(params.key)) bad("Unknown website section.", 404);
+    const data = await body();
+    if (data == null || typeof data.value !== "object") bad("Send the section as { value: ... }.");
+    const text = JSON.stringify(data.value);
+    if (text.length > 400000) bad("This section is too large.");
+    await env.DB.prepare(`INSERT INTO site_content(key,value_json,updated_by) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_by=excluded.updated_by,updated_at=datetime('now')`).bind(params.key, text, actor.id).run();
+    await audit(env, actor, "content_updated", "content", params.key);
+    return json({ ok: true });
+  }],
+  ["DELETE", "/api/admin/content/:key", async ({ env, actor, params }) => {   // "reset to default"
+    requireRole(actor, TOP);
+    await env.DB.prepare("DELETE FROM site_content WHERE key=?").bind(params.key).run();
+    await audit(env, actor, "content_reset", "content", params.key);
+    return json({ ok: true });
+  }],
+
+  // ---- Settings (fee, validity, registration switch ...)
+  ["GET", "/api/admin/settings", async ({ env, actor }) => { requireRole(actor, TOP); return json({ settings: await getSettings(env) }); }],
+  ["PUT", "/api/admin/settings", async ({ env, actor, body }) => {
+    requireRole(actor, TOP);
+    const data = (await body()) || {};
+    const stmts = [];
+    for (const [k, v] of Object.entries(data)) {
+      if (!SETTING_KEYS[k]) continue;
+      const val = typeof v === "boolean" ? (v ? "1" : "0") : String(v);
+      if (!SETTING_KEYS[k].test(val)) bad(`Invalid value for ${k}.`);
+      stmts.push(env.DB.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=datetime('now')").bind(k, val));
+    }
+    if (stmts.length) await env.DB.batch(stmts);
+    await audit(env, actor, "settings_updated", "settings", null, data);
+    return json({ ok: true, settings: await getSettings(env) });
+  }],
+
+  // ---- Districts and Meghalas
+  ["GET", "/api/admin/chapters", async ({ env, actor }) => {
+    requireRole(actor, TOP);
+    const rows = (await env.DB.prepare(`SELECT c.id,c.level,c.district,c.name,c.is_active,
+      (SELECT COUNT(*) FROM members m WHERE m.district=c.district AND (c.level='district' OR m.meghala=c.name)) AS members FROM chapters c WHERE c.level IN ('district','meghala') ORDER BY c.district,c.level DESC,c.name`).all()).results;
+    return json({ chapters: rows });
+  }],
+  ["POST", "/api/admin/chapters", async ({ env, actor, body }) => {
+    requireRole(actor, TOP);
+    const d = (await body()) || {}; const name = clean(d.name, 60), district = clean(d.district, 60);
+    if (!name || !district) bad("Enter the district and the Meghala name.");
+    const parent = await env.DB.prepare("SELECT id FROM chapters WHERE level='district' AND district=?").bind(district).first();
+    if (!parent) bad("That district does not exist.");
+    try { await env.DB.prepare("INSERT INTO chapters(level,district,name,parent_id) VALUES('meghala',?,?,?)").bind(district, name, parent.id).run(); }
+    catch (e) { if (/UNIQUE/i.test(String(e.message))) bad("That Meghala already exists.", 409); throw e; }
+    await audit(env, actor, "chapter_created", "chapter", null, { district, name });
+    return json({ ok: true }, 201);
+  }],
+  ["PATCH", "/api/admin/chapters/:id", async ({ env, actor, params, body }) => {      // rename, hide, or merge into another Meghala
+    requireRole(actor, TOP);
+    const c = await env.DB.prepare("SELECT * FROM chapters WHERE id=? AND level='meghala'").bind(params.id).first();
+    if (!c) bad("Meghala not found.", 404);
+    const d = (await body()) || {};
+    if (d.mergeInto) {
+      const t = await env.DB.prepare("SELECT * FROM chapters WHERE id=? AND level='meghala' AND district=?").bind(d.mergeInto, c.district).first();
+      if (!t || t.id === c.id) bad("Choose another Meghala in the same district to merge into.");
+      await env.DB.batch([
+        env.DB.prepare("UPDATE members SET meghala=? WHERE district=? AND meghala=?").bind(t.name, c.district, c.name),
+        env.DB.prepare("UPDATE accounts SET meghala=? WHERE district=? AND meghala=?").bind(t.name, c.district, c.name),
+        env.DB.prepare("UPDATE notices SET meghala=? WHERE district=? AND meghala=?").bind(t.name, c.district, c.name),
+        env.DB.prepare("UPDATE inquiries SET meghala=? WHERE district=? AND meghala=?").bind(t.name, c.district, c.name),
+        env.DB.prepare("UPDATE message_recipients SET meghala=? WHERE district=? AND meghala=?").bind(t.name, c.district, c.name),
+        env.DB.prepare("DELETE FROM chapters WHERE id=?").bind(c.id),
+      ]);
+      await audit(env, actor, "chapter_merged", "chapter", String(c.id), { from: c.name, into: t.name, district: c.district });
+      return json({ ok: true });
+    }
+    const name = d.name !== undefined ? clean(d.name, 60) : c.name;
+    if (!name) bad("Name cannot be empty.");
+    const active = d.is_active === undefined ? c.is_active : d.is_active ? 1 : 0;
+    try {
+      await env.DB.batch([
+        env.DB.prepare("UPDATE chapters SET name=?,is_active=? WHERE id=?").bind(name, active, c.id),
+        ...(name !== c.name ? ["members", "accounts", "notices", "inquiries", "message_recipients"].map((t) => env.DB.prepare(`UPDATE ${t} SET meghala=? WHERE district=? AND meghala=?`).bind(name, c.district, c.name)) : []),
+      ]);
+    } catch (e) { if (/UNIQUE/i.test(String(e.message))) bad("Another Meghala already has that name. Use merge instead.", 409); throw e; }
+    await audit(env, actor, "chapter_updated", "chapter", String(c.id), { name, active });
+    return json({ ok: true });
+  }],
+
+  // ---- Committee / staff accounts
+  ["GET", "/api/admin/accounts", async ({ env, actor, url }) => {
+    requireRole(actor, TOP);
+    const role = url.searchParams.get("role"); const q = (url.searchParams.get("q") || "").trim();
+    const where = ["role<>'member'"]; const params = [];
+    if (role) { where.push("role=?"); params.push(role); }
+    if (q) { where.push("(display_name LIKE ? OR login_id LIKE ? OR district LIKE ? OR meghala LIKE ?)"); params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`); }
+    const rows = (await env.DB.prepare(`SELECT id,login_id,role,district,meghala,display_name,is_active,must_change_password,link_group,last_login_at,member_id,created_at FROM accounts WHERE ${where.join(" AND ")} ORDER BY role,district,meghala,display_name LIMIT 500`).bind(...params).all()).results;
+    return json({ accounts: rows });
+  }],
+  ["POST", "/api/admin/accounts", async ({ env, actor, body }) => {
+    requireRole(actor, TOP);
+    const d = (await body()) || {};
+    if (!["meghala", "district", "state", "admin"].includes(d.role)) bad("Choose a role.");
+    if (d.role === "admin" && actor.role !== "admin") bad("Only a system administrator can create another administrator.", 403);
+    const login = normalizeLoginId(d.mobile);
+    if (normalizedPhone(d.mobile).length !== 10) bad("Enter a valid 10-digit phone number.");
+    if (["district", "meghala"].includes(d.role) && !d.district) bad("Choose the district.");
+    if (d.role === "meghala" && !d.meghala) bad("Choose the Meghala.");
+    const temp = d.password ? String(d.password) : tempPassword(); if (d.password) checkPasswordStrength(temp);
+    if (await env.DB.prepare("SELECT 1 FROM accounts WHERE login_id=?").bind(login).first()) bad("An account already uses this phone number.", 409);
+    const id = uuid();
+    await env.DB.prepare("INSERT INTO accounts(id,member_id,login_id,password_hash,role,district,meghala,display_name,must_change_password,link_group) VALUES(?,?,?,?,?,?,?,?,1,?)")
+      .bind(id, clean(d.memberId, 60), login, await passwordHash(temp), d.role, d.role === "state" || d.role === "admin" ? null : d.district, d.role === "meghala" ? d.meghala : null, clean(d.displayName, 80) || `${d.role} committee`, clean(d.linkGroup, 40)).run();
+    await audit(env, actor, "committee_account_created", "account", id, { role: d.role, district: d.district, meghala: d.meghala });
+    return json({ ok: true, id, loginId: login, tempPassword: temp }, 201);
+  }],
+  ["PATCH", "/api/admin/accounts/:id", async ({ env, actor, params, body }) => {
+    requireRole(actor, TOP);
+    const a = await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(params.id).first();
+    if (!a) bad("Account not found.", 404);
+    if (a.role === "admin" && actor.role !== "admin") bad("Only a system administrator can change an administrator account.", 403);
+    const d = (await body()) || {};
+    if (d.is_active === false && a.id === actor.id) bad("You cannot deactivate your own account.");
+    if (d.is_active === false && a.role === "admin" && (await env.DB.prepare("SELECT COUNT(*) AS n FROM accounts WHERE role='admin' AND is_active=1").first()).n <= 1) bad("At least one active administrator is required.", 409);
+    const next = {
+      display_name: d.displayName !== undefined ? clean(d.displayName, 80) : a.display_name,
+      is_active: d.is_active === undefined ? a.is_active : d.is_active ? 1 : 0,
+      link_group: d.linkGroup !== undefined ? clean(d.linkGroup, 40) : a.link_group,
+      district: d.district !== undefined ? clean(d.district, 60) : a.district,
+      meghala: d.meghala !== undefined ? clean(d.meghala, 60) : a.meghala,
+    };
+    await env.DB.prepare("UPDATE accounts SET display_name=?,is_active=?,link_group=?,district=?,meghala=? WHERE id=?").bind(next.display_name, next.is_active, next.link_group, next.district, next.meghala, a.id).run();
+    if (!next.is_active) await env.DB.prepare("DELETE FROM sessions WHERE account_id=?").bind(a.id).run();
+    await audit(env, actor, "account_updated", "account", a.id, d);
+    return json({ ok: true });
+  }],
+  ["POST", "/api/admin/accounts/:id/reset-password", async ({ env, actor, params }) => {
+    requireRole(actor, TOP);
+    const a = await env.DB.prepare("SELECT id,role,login_id FROM accounts WHERE id=?").bind(params.id).first();
+    if (!a) bad("Account not found.", 404);
+    if (a.role === "admin" && actor.role !== "admin") bad("Only a system administrator can reset an administrator.", 403);
+    const temp = tempPassword();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE accounts SET password_hash=?,must_change_password=1 WHERE id=?").bind(await passwordHash(temp), a.id),
+      env.DB.prepare("DELETE FROM sessions WHERE account_id=?").bind(a.id),
+    ]);
+    await audit(env, actor, "password_reset", "account", a.id);
+    return json({ ok: true, loginId: a.login_id, tempPassword: temp });
+  }],
+
+  // ---- Media library (gallery / programme photos, served publicly at /media/<id>.<ext>)
+  ["GET", "/api/admin/media", async ({ env, actor }) => {
+    requireRole(actor, TOP);
+    return json({ media: (await env.DB.prepare("SELECT id,filename,content_type,size,alt,created_at FROM media ORDER BY created_at DESC LIMIT 300").all()).results.map((m) => ({ ...m, url: `/media/${m.id}.${m.content_type.split("/")[1].replace("jpeg", "jpg")}` })) });
+  }],
+  ["POST", "/api/admin/media", async ({ env, actor, request, url }) => {
+    requireRole(actor, TOP);
+    const type = (request.headers.get("content-type") || "").split(";")[0];
+    if (!/^image\/(jpeg|png|webp)$/.test(type)) bad("Choose a JPG, PNG or WebP image.");
+    const buffer = await request.arrayBuffer();
+    if (buffer.byteLength < 1 || buffer.byteLength > 8 * 1024 * 1024) bad("Images must be smaller than 8 MB. Resize large photos before uploading.");
+    const id = randomCode(16); const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[type];
+    const key = `public/${id}.${ext}`;
+    await env.MEMBER_FILES.put(key, buffer, { httpMetadata: { contentType: type } });
+    await env.DB.prepare("INSERT INTO media(id,r2_key,filename,content_type,size,alt,uploaded_by) VALUES(?,?,?,?,?,?,?)").bind(id, key, clean(url.searchParams.get("name"), 120), type, buffer.byteLength, clean(url.searchParams.get("alt"), 200), actor.id).run();
+    await audit(env, actor, "media_uploaded", "media", id);
+    return json({ ok: true, id, url: `/media/${id}.${ext}` }, 201);
+  }],
+  ["DELETE", "/api/admin/media/:id", async ({ env, actor, params }) => {
+    requireRole(actor, TOP);
+    const m = await env.DB.prepare("SELECT r2_key FROM media WHERE id=?").bind(params.id).first();
+    if (!m) bad("File not found.", 404);
+    await env.MEMBER_FILES.delete(m.r2_key).catch(() => {});
+    await env.DB.prepare("DELETE FROM media WHERE id=?").bind(params.id).run();
+    await audit(env, actor, "media_deleted", "media", params.id);
+    return json({ ok: true });
+  }],
+
+  // ---- Audit log
+  ["GET", "/api/admin/audit", async ({ env, actor, url }) => {
+    requireRole(actor, TOP);
+    const page = Math.max(1, Number(url.searchParams.get("page") || 1)); const size = 50;
+    const where = []; const params = [];
+    const action = url.searchParams.get("action"); const q = (url.searchParams.get("q") || "").trim();
+    if (action) { where.push("l.action=?"); params.push(action); }
+    if (q) { where.push("(l.object_id LIKE ? OR l.details_json LIKE ? OR a.display_name LIKE ?)"); params.push(`%${q}%`, `%${q}%`, `%${q}%`); }
+    const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM audit_log l LEFT JOIN accounts a ON a.id=l.actor_account_id ${w}`).bind(...params).first()).n;
+    const rows = (await env.DB.prepare(`SELECT l.id,l.action,l.object_type,l.object_id,l.details_json,l.created_at,a.display_name,a.role,a.login_id FROM audit_log l LEFT JOIN accounts a ON a.id=l.actor_account_id ${w} ORDER BY l.id DESC LIMIT ? OFFSET ?`).bind(...params, size, (page - 1) * size).all()).results;
+    const actions = (await env.DB.prepare("SELECT DISTINCT action FROM audit_log ORDER BY action").all()).results.map((r) => r.action);
+    return json({ entries: rows, total, page, pages: Math.max(1, Math.ceil(total / size)), actions });
+  }],
+
+  // ---- Roster import (rows are parsed + normalised in the browser using shared/roster.js, then re-validated here)
+  ["POST", "/api/admin/import/rows", async ({ env, actor, body }) => {
+    requireRole(actor, ["admin"], "Only a system administrator can import the roster.");
+    const d = (await body()) || {};
+    const rows = Array.isArray(d.rows) ? d.rows : [];
+    if (!rows.length || rows.length > 250) bad("Send between 1 and 250 rows per request.");
+    const defaultStatus = ["active", "due", "expired"].includes(d.defaultStatus) ? d.defaultStatus : null;
+    const defaultExpiry = /^\d{4}-\d{2}-\d{2}$/.test(d.defaultExpiry || "") ? d.defaultExpiry : null;
+    const stmts = []; let skipped = 0;
+    const seen = new Set();
+    for (const r of rows) {
+      const name = clean(r.name, 120), district = clean(r.district, 60), meghala = clean(r.meghala, 60);
+      if (!name || !district || !meghala) { skipped++; continue; }
+      const no = clean(r.no, 32);
+      const id = no ? `v-${no}` : `v-row-${Number(r.sourceRow) || uuid()}`;
+      if (seen.has(id)) { skipped++; continue; } seen.add(id);
+      const expiry = /^\d{4}-\d{2}-\d{2}$/.test(r.expiry || "") ? r.expiry : defaultExpiry;
+      const sub = ["active", "due", "expired"].includes(r.subscription) ? r.subscription : (expiry ? (defaultStatus || (expiry >= todayIST() ? "active" : "expired")) : null);
+      stmts.push(env.DB.prepare("INSERT OR IGNORE INTO chapters(level,district,name) VALUES('district',?,?)").bind(district, district));
+      stmts.push(env.DB.prepare("INSERT OR IGNORE INTO chapters(level,district,name,parent_id) VALUES('meghala',?,?,(SELECT id FROM chapters WHERE level='district' AND district=? LIMIT 1))").bind(district, meghala, district));
+      stmts.push(env.DB.prepare(`INSERT OR IGNORE INTO members(id,ksma_no,verify_code,full_name,phone,phone_normalized,email,district,meghala,business_address,registered_at,subscription_status,subscription_expiry,status,source)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'active','vendor_csv')`).bind(id, no, randomCode(12), name, clean(r.phone, 24), normalizedPhone(r.phone) || null, clean(r.email, 160), district, meghala, clean(r.address, 400), /^\d{4}-\d{2}-\d{2}$/.test(r.registered || "") ? r.registered : null, sub, expiry));
+    }
+    for (const i of (Array.isArray(d.issues) ? d.issues : []).slice(0, 100)) {
+      stmts.push(env.DB.prepare("INSERT OR IGNORE INTO import_issues(source_row,issue_code,details_json) VALUES(?,?,?)").bind(Number(i.sourceRow) || 0, "duplicate_registration_number", JSON.stringify({ registrationNumber: i.no, name: i.name, district: i.district, meghala: i.meghala })));
+    }
+    if (stmts.length) await env.DB.batch(stmts);
+    await audit(env, actor, "roster_import_chunk", "import", null, { rows: rows.length, skipped });
+    return json({ ok: true, received: rows.length, skipped });
+  }],
+  ["GET", "/api/admin/import/issues", async ({ env, actor }) => {
+    requireRole(actor, ["admin", "state"]);
+    return json({ issues: (await env.DB.prepare("SELECT id,source_row,issue_code,details_json,resolved,created_at FROM import_issues ORDER BY source_row LIMIT 500").all()).results });
+  }],
+  ["POST", "/api/admin/import/issues/:id/resolve", async ({ env, actor, params }) => {
+    requireRole(actor, ["admin"]);
+    await env.DB.prepare("UPDATE import_issues SET resolved=1 WHERE id=?").bind(params.id).run();
+    return json({ ok: true });
+  }],
+
+  // ---- Bulk-set validity for imported members whose status/expiry is unconfirmed (client decision).
+  ["POST", "/api/admin/members/bulk-validity", async ({ env, actor, body }) => {
+    requireRole(actor, ["admin", "state"]);
+    const d = (await body()) || {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.expiry || "")) bad("Enter the validity date (YYYY-MM-DD).");
+    const where = ["status='active'", "subscription_expiry IS NULL"]; const params = [];
+    if (d.district) { where.push("district=?"); params.push(d.district); }
+    if (d.meghala) { where.push("meghala=?"); params.push(d.meghala); }
+    if (d.source) { where.push("source=?"); params.push(d.source); }
+    const count = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM members WHERE ${where.join(" AND ")}`).bind(...params).first()).n;
+    if (d.dryRun) return json({ ok: true, wouldUpdate: count });
+    const status = d.expiry >= todayIST() ? "active" : "expired";
+    await env.DB.prepare(`UPDATE members SET subscription_expiry=?,subscription_status=?,updated_at=datetime('now') WHERE ${where.join(" AND ")}`).bind(d.expiry, status, ...params).run();
+    await audit(env, actor, "bulk_validity_set", "member", null, { ...d, updated: count });
+    return json({ ok: true, updated: count });
+  }],
+];

@@ -8,8 +8,8 @@
 
 .ks-utility {
   background: var(--navy-900);
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -17,15 +17,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 32px;
+  gap: 10px;
+  min-height: 29px;
 }
 
 .ks-utility-left,
 .ks-utility-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .ks-utility-left a,
@@ -44,9 +44,14 @@
 }
 
 .ks-lang-toggle button {
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.72);
   font-size: 11px;
   font-weight: 700;
+  transition: color 0.15s ease;
+}
+
+.ks-lang-toggle button:hover {
+  color: #ffffff;
 }
 
 .ks-lang-toggle button.active {
@@ -64,24 +69,26 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 7px 0;
+  gap: 12px;
+  padding: 6px 0;
 }
 
 .ks-brand-logo {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .ks-brand-title {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .ks-brand-title strong {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
   color: var(--navy-900);
   letter-spacing: -0.02em;
@@ -91,16 +98,66 @@
 .ks-brand-title span {
   font-size: 10px;
   font-weight: 800;
-  color: var(--green-600);
-  letter-spacing: 0.08em;
+  color: var(--green-700);
+  background: var(--green-100);
+  padding: 2px 7px;
+  border-radius: 99px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .ks-brand-sub {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--muted);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ks-brandbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ks-help-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--green-100);
+  border: 1px solid #b8e4cc;
+  color: var(--green-700);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ks-help-pill:hover {
+  background: #d3efdf;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(21, 128, 73, 0.14);
+}
+
+.ks-aakri-top-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid var(--line-soft);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.ks-aakri-top-link:hover {
+  border-color: var(--line);
+  transform: translateY(-1px);
 }
 
 .ks-aakri-badge {
@@ -110,12 +167,13 @@
 }
 
 .ks-aakri-img {
-  height: 44px;
+  height: 36px;
   width: auto;
   object-fit: contain;
   display: block;
 }
 
+/* Primary Nav */
 .ks-navbar {
   background: linear-gradient(90deg, var(--navy-800), var(--navy-700));
   color: #ffffff;
@@ -125,22 +183,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 46px;
+  gap: 14px;
+  min-height: 42px;
 }
 
 .ks-nav-links {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-inline: auto;
 }
 
 .ks-nav-links a {
   position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 9px 10px;
+  padding: 8px 11px;
   border-radius: 7px;
   font-size: 12.5px;
   font-weight: 600;
@@ -152,8 +209,8 @@
 .ks-nav-links a::after {
   content: "";
   position: absolute;
-  left: 10px;
-  right: 10px;
+  left: 11px;
+  right: 11px;
   bottom: 4px;
   height: 2px;
   border-radius: 2px;
@@ -184,7 +241,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
+  padding: 6px 11px;
   border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.32);
   color: #ffffff;
@@ -201,8 +258,8 @@
 .ks-nav-cta {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 14px;
+  gap: 6px;
+  padding: 6px 13px;
   border-radius: 7px;
   background: #ffffff;
   color: var(--navy-900);
@@ -217,17 +274,125 @@
   background: #eff6ff;
 }
 
+/* Unit Level Mode Bar */
+.ks-scope-bar {
+  background: #eef4fb;
+  border-bottom: 1px solid var(--line);
+}
+
+.ks-scope-bar-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 4px 0;
+  flex-wrap: wrap;
+}
+
+.ks-scope-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ks-scope-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--navy-800);
+  margin-right: 4px;
+}
+
+.ks-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 99px;
+  border: 1px solid #c9d8ea;
+  background: #ffffff;
+  color: var(--navy-900);
+  font-size: 11.5px;
+  font-weight: 700;
+  transition: all 0.16s ease;
+}
+
+.ks-mode-btn:hover {
+  border-color: var(--navy-600);
+  background: #f8fbff;
+}
+
+.ks-mode-btn.active {
+  background: var(--navy-800);
+  border-color: var(--navy-800);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(13, 56, 103, 0.2);
+}
+
+.ks-scope-pickers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ks-scope-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--navy-800);
+}
+
+.ks-scope-switch-hint {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--green-100);
+  color: var(--green-700);
+  border: 1px solid #b8e4cc;
+  font-size: 11px;
+  font-weight: 800;
+  transition: background 0.15s ease;
+}
+
+.ks-scope-switch-hint:hover {
+  background: #d3efdf;
+}
+
+.ks-scope-selects {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ks-scope-selects select {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid #b9cde2;
+  background: #ffffff;
+  color: var(--navy-900);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .ks-mobile-toggle {
   display: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
   border: 1px solid var(--line);
   color: var(--navy-900);
   place-items: center;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1140px) {
   .ks-nav-links a {
     padding: 8px 8px;
     font-size: 12px;
@@ -243,10 +408,11 @@
   }
   .ks-navbar {
     display: none;
-    padding: 12px 0 16px;
+    padding: 10px 0 14px;
   }
   .ks-navbar.open {
     display: block;
+    animation: ksSlideDown 0.2s ease both;
   }
   .ks-navbar-in {
     flex-direction: column;
@@ -275,20 +441,75 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 760px) {
+  .ks-header {
+    position: relative;
+  }
+  .ks-scope-bar-in {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 7px 0;
+  }
+  .ks-scope-summary {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .ks-scope-selects {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ks-scope-selects select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .ks-brandbar-in {
+    gap: 8px;
+  }
+  .ks-brand-logo {
+    gap: 8px;
+  }
+  .ks-brand-logo img {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  .ks-brand-title strong {
+    font-size: 17px;
+  }
+  .ks-brand-sub {
+    display: none;
+  }
+  .ks-help-pill {
+    padding: 5px 8px;
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .ks-aakri-top-link {
+    padding: 2px 5px;
+  }
+  .ks-aakri-img {
+    height: 25px;
+  }
   .ks-utility-in {
     flex-wrap: wrap;
-    padding-block: 5px;
+    padding-block: 4px;
     gap: 6px;
   }
   .ks-lang-toggle {
     border-left: 0;
     padding-left: 0;
   }
-  .ks-brand-sub {
-    font-size: 9.5px;
-  }
   .ks-nav-actions {
     grid-template-columns: 1fr;
+  }
+  .ks-scope-selects {
+    grid-template-columns: 1fr;
+  }
+  .ks-hide-xs {
+    display: none;
   }
 }

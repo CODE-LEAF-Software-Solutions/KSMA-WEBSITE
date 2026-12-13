@@ -1,13 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Upload, UserPlus } from "lucide-react";
+import { CheckCircle2, UserPlus } from "lucide-react";
 import { BUSINESS_TYPES, PORTAL_AREAS, usePortal } from "../data/portalStore";
+import { useScope } from "../data/unitScope";
 import { distName, pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
 export default function Register({ lang = "en" }) {
-  const { fee, registerMember } = usePortal();
-  const districts = Object.keys(PORTAL_AREAS);
+  const { fee, registerMember, chapters } = usePortal();
+  const { scope } = useScope();
+  const districts = [...new Set(chapters.map((c) => c.district))];
+
+  const initialDist = scope.level !== "state" && PORTAL_AREAS[scope.district] ? scope.district : "Kottayam";
+  const initialArea =
+    scope.level === "meghala" && PORTAL_AREAS[initialDist]?.includes(scope.meghala)
+      ? scope.meghala
+      : PORTAL_AREAS[initialDist]?.[0] || "";
 
   const [form, setForm] = useState({
     name: "",
@@ -18,11 +26,33 @@ export default function Register({ lang = "en" }) {
     biz: "",
     baddr: "",
     btype: "bt5",
-    dist: "Kottayam",
-    area: PORTAL_AREAS.Kottayam[0],
-    photo: "",
+    dist: initialDist,
+    area: initialArea,
     agree: false,
+    photoFile: null,
   });
+  const areas = chapters.filter((c) => c.district === form.dist).map((c) => c.meghala);
+
+  useEffect(() => {
+    if (scope.level === "state" || !PORTAL_AREAS[scope.district]) return;
+    setForm((prev) => ({
+      ...prev,
+      dist: scope.district,
+      area:
+        scope.level === "meghala" && PORTAL_AREAS[scope.district].includes(scope.meghala)
+          ? scope.meghala
+          : PORTAL_AREAS[scope.district][0] || "",
+    }));
+  }, [scope.level, scope.district, scope.meghala]);
+  useEffect(() => {
+    if (!chapters.length) return;
+    const availableDistricts = [...new Set(chapters.map((c) => c.district))];
+    setForm((prev) => {
+      const dist = availableDistricts.includes(prev.dist) ? prev.dist : availableDistricts[0];
+      const options = chapters.filter((c) => c.district === dist).map((c) => c.meghala);
+      return { ...prev, dist, area: options.includes(prev.area) ? prev.area : options[0] || "" };
+    });
+  }, [chapters]);
   const [error, setError] = useState("");
   const [submittedRef, setSubmittedRef] = useState("");
 
@@ -30,21 +60,11 @@ export default function Register({ lang = "en" }) {
     setForm((prev) => ({
       ...prev,
       dist,
-      area: PORTAL_AREAS[dist]?.[0] || "",
+      area: chapters.find((c) => c.district === dist)?.meghala || "",
     }));
   };
 
-  const handlePhoto = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setForm((prev) => ({ ...prev, photo: String(reader.result || "") }));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     if (!/^\d{10}$/.test(form.mobile.trim())) {
@@ -58,13 +78,13 @@ export default function Register({ lang = "en" }) {
       );
       return;
     }
-    if (form.password.length < 6) {
+    if (form.password.length < 10) {
       setError(
         tx(
           lang,
-          "Password must be at least 6 characters.",
-          "പാസ്‌വേഡിൽ കുറഞ്ഞത് 6 അക്ഷരങ്ങളെങ്കിലും വേണം.",
-          "கடவுச்சொல் குறைந்தது 6 எழுத்துகள் இருக்க வேண்டும்."
+          "Password must be at least 10 characters.",
+          "പാസ്‌വേഡിൽ കുറഞ്ഞത് 10 അക്ഷരങ്ങളെങ്കിലും വേണം.",
+          "கடவுச்சொல் குறைந்தது 10 எழுத்துகள் இருக்க வேண்டும்."
         )
       );
       return;
@@ -80,7 +100,7 @@ export default function Register({ lang = "en" }) {
       );
       return;
     }
-    const res = registerMember(form, lang);
+    const res = await registerMember(form, lang);
     if (!res.ok) {
       setError(res.error);
       return;
@@ -200,9 +220,11 @@ export default function Register({ lang = "en" }) {
                   <input
                     required
                     type="password"
+                    minLength={10}
+                    autoComplete="new-password"
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder={tx(lang, "Minimum 6 characters", "കുറഞ്ഞത് 6 അക്ഷരങ്ങൾ", "குறைந்தது 6 எழுத்துகள்")}
+                    placeholder={tx(lang, "Minimum 10 characters", "കുറഞ്ഞത് 10 അക്ഷരങ്ങൾ", "குறைந்தது 10 எழுத்துகள்")}
                   />
                 </div>
               </div>
@@ -220,36 +242,6 @@ export default function Register({ lang = "en" }) {
                     "வீட்டுப் பெயர், தெரு, அஞ்சல் அலுவலகம்"
                   )}
                 />
-              </div>
-
-              <div className="ks-field">
-                <label>
-                  {tx(
-                    lang,
-                    "Profile Photo (Shown on Digital Card)",
-                    "പ്രൊഫൈൽ ഫോട്ടോ (ഡിജിറ്റൽ കാർഡിൽ കാണിക്കും)",
-                    "சுயவிவரப் படம் (டிஜிட்டல் அட்டையில் காட்டப்படும்)"
-                  )}
-                </label>
-                <div className="ks-row-gap" style={{ alignItems: "center" }}>
-                  {form.photo && (
-                    <img
-                      src={form.photo}
-                      alt={form.name || "Preview"}
-                      style={{
-                        width: 56,
-                        height: 68,
-                        objectFit: "cover",
-                        borderRadius: 8,
-                        border: "1px solid #dce5f0",
-                      }}
-                    />
-                  )}
-                  <label className="ks-btn ks-btn-outline ks-btn-sm" style={{ cursor: "pointer" }}>
-                    <Upload size={14} /> {tx(lang, "Upload Photo", "ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക", "புகைப்படம் பதிவேற்றவும்")}
-                    <input type="file" accept="image/*" hidden onChange={handlePhoto} />
-                  </label>
-                </div>
               </div>
 
               <h3 style={{ margin: "22px 0 14px" }}>
@@ -307,7 +299,7 @@ export default function Register({ lang = "en" }) {
                     value={form.area}
                     onChange={(e) => setForm({ ...form, area: e.target.value })}
                   >
-                    {(PORTAL_AREAS[form.dist] || []).map((a) => (
+                    {areas.map((a) => (
                       <option key={a} value={a}>
                         {a}
                       </option>
@@ -324,6 +316,12 @@ export default function Register({ lang = "en" }) {
                   onChange={(e) => setForm({ ...form, baddr: e.target.value })}
                   placeholder={tx(lang, "Yard / shop address", "യാർഡ് / കടയുടെ വിലാസം", "கடை / கிடங்கு முகவரி")}
                 />
+              </div>
+
+              <div className="ks-field">
+                <label>{tx(lang, "Passport-size photo (for your membership card)", "അംഗത്വ കാർഡിനുള്ള ഫോട്ടോ", "உறுப்பினர் அட்டைக்கான புகைப்படம்")}</label>
+                <input type="file" accept="image/*" capture="user" onChange={(e) => setForm({ ...form, photoFile: e.target.files?.[0] || null })} />
+                <small style={{ color: "#6b7d92" }}>{tx(lang, "Take a selfie or choose a clear face photo. You can also add it later from your portal.", "സെൽഫി എടുക്കുക അല്ലെങ്കിൽ വ്യക്തമായ ഫോട്ടോ തിരഞ്ഞെടുക്കുക. പിന്നീട് പോർട്ടലിലും ചേർക്കാം.", "செல்ஃபி எடுக்கவும் அல்லது தெளிவான புகைப்படத்தைத் தேர்ந்தெடுக்கவும். பின்னர் போர்ட்டலிலும் சேர்க்கலாம்.")}</small>
               </div>
 
               <label className="ks-check-row">

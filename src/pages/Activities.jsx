@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Calendar, Download, MapPin, Recycle, Users } from "lucide-react";
+import { Calendar, Download, MapPin, Recycle, Users, X } from "lucide-react";
 import { EVENTS_MEETINGS, FLAGSHIP_DRIVES } from "../data/ksmaData";
+import { usePortal } from "../data/portalStore";
+import { buildUnitShowcase, getUnitDisplayName, useScope } from "../data/unitScope";
 import { pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
@@ -8,7 +10,6 @@ const ACTIVITY_TABS = [
   { key: "All Activities", en: "All Activities", ml: "എല്ലാ പ്രവർത്തനങ്ങളും", ta: "அனைத்து செயல்பாடுகள்" },
   { key: "Awareness Campaigns", en: "Awareness Campaigns", ml: "ബോധവൽക്കരണ ക്യാമ്പെയ്‌നുകൾ", ta: "விழிப்புணர்வு இயக்கங்கள்" },
   { key: "Workshops & Safety Training", en: "Workshops & Safety Training", ml: "സുരക്ഷാ ശില്പശാലകൾ", ta: "பாதுகாப்புப் பயிற்சிகள்" },
-  { key: "Welfare & Relief Camps", en: "Welfare & Relief Camps", ml: "ക്ഷേമ & ദുരിതാശ്വാസ ക്യാമ്പുകൾ", ta: "நலன்புரி & நிவாரண முகாம்கள்" },
   { key: "Executive & Delegate Meetings", en: "Executive & Delegate Meetings", ml: "നേതൃത്വ & പ്രതിനിധി യോഗങ്ങൾ", ta: "செயற்குழு & பிரதிநிதிகள் கூட்டங்கள்" },
 ];
 
@@ -20,24 +21,27 @@ const EVENT_TABS = [
 ];
 
 export default function Activities({ lang = "en" }) {
+  const { users } = usePortal();
+  const { scope } = useScope();
+  const unit = buildUnitShowcase(scope, lang, users);
+
   const [actTab, setActTab] = useState("All Activities");
   const [evtTab, setEvtTab] = useState("All Events");
-  const [toast, setToast] = useState("");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState(null);
 
-  const notify = (msg) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(""), 3200);
-  };
+  const sourceDrives = scope.level === "state" ? FLAGSHIP_DRIVES : unit.flagship;
+  const sourceEvents = scope.level === "state" ? EVENTS_MEETINGS : unit.events;
 
   const visibleDrives =
     actTab === "All Activities"
-      ? FLAGSHIP_DRIVES
-      : FLAGSHIP_DRIVES.filter((d) => d.category === actTab);
+      ? sourceDrives
+      : sourceDrives.filter((d) => d.category === actTab);
 
   const visibleEvents =
     evtTab === "All Events"
-      ? EVENTS_MEETINGS
-      : EVENTS_MEETINGS.filter((e) => e.category === evtTab);
+      ? sourceEvents
+      : sourceEvents.filter((e) => e.category === evtTab);
 
   return (
     <div className="ks-page">
@@ -46,22 +50,29 @@ export default function Activities({ lang = "en" }) {
         <div className="ks-container">
           <div className="ks-act-hero">
             <div>
-              <span className="ks-eyebrow">
-                {tx(lang, "Circular Economy & Social Responsibility", "ചാക്രിക സമ്പദ്‌വ്യവസ്ഥയും സാമൂഹിക ഉത്തരവാദിത്തവും", "சுழற்சிப் பொருளாதாரம் & சமூகப் பொறுப்பு")}
-              </span>
+              <span className="ks-eyebrow">{unit.unitBadge}</span>
               <h1 className="ks-h1">
-                {pickLang(lang, {
-                  en: "Activities, Programmes & Community Initiatives",
-                  ml: "പ്രവർത്തനങ്ങളും പരിപാടികളും സാമൂഹിക സംരംഭങ്ങളും",
-                  ta: "செயல்பாடுகள், திட்டங்கள் & சமூக முயற்சிகள்",
-                })}
+                {scope.level === "state"
+                  ? pickLang(lang, {
+                      en: "Activities, Programmes & Community Initiatives",
+                      ml: "പ്രവർത്തനങ്ങളും പരിപാടികളും സാമൂഹിക സംരംഭങ്ങളും",
+                      ta: "செயல்பாடுகள், திட்டங்கள் & சமூக முயற்சிகள்",
+                    })
+                  : `${getUnitDisplayName(scope, lang)} · ${tx(
+                      lang,
+                      "Activities & Initiatives",
+                      "പ്രവർത്തനങ്ങളും സംരംഭങ്ങളും",
+                      "செயல்பாடுகள் & முயற்சிகள்"
+                    )}`}
               </h1>
               <p className="ks-sub">
-                {pickLang(lang, {
-                  en: "Empowering 12,500+ licensed scrap recyclers, scrap dealers, and local sanitation workers through educational awareness campaigns, occupational safety camps, and environmental drives across all 14 districts of Kerala.",
-                  ml: "കേരളത്തിലെ 14 ജില്ലകളിലെയും 12,500-ലധികം വ്യാപാരികളെയും തൊഴിലാളികളെയും ബോധവൽക്കരണ ക്യാമ്പെയ്‌നുകളിലൂടെയും സുരക്ഷാ ക്യാമ്പുകളിലൂടെയും ശാക്തീകരിക്കുന്നു.",
-                  ta: "கேரளாவின் 14 மாவட்டங்களிலும் உள்ள 12,500+ உரிமம் பெற்ற மறுசுழற்சியாளர்கள், பழைய பொருட்கள் வியாபாரிகள் மற்றும் தொழிலாளர்களை விழிப்புணர்வு முகாம்கள் மற்றும் பாதுகாப்புப் பயிற்சிகள் மூலம் மேம்படுத்துகிறது.",
-                })}
+                {scope.level === "state"
+                  ? pickLang(lang, {
+                      en: "KSMA activities support scrap merchants, recycling workers, and local communities through awareness, occupational safety, and environmental initiatives.",
+                      ml: "ബോധവൽക്കരണം, തൊഴിൽസുരക്ഷ, പരിസ്ഥിതി പ്രവർത്തനങ്ങൾ എന്നിവയിലൂടെ വ്യാപാരികൾക്കും പുനരുപയോഗ തൊഴിലാളികൾക്കും പ്രാദേശിക സമൂഹങ്ങൾക്കും KSMA പിന്തുണ നൽകുന്നു.",
+                      ta: "விழிப்புணர்வு, தொழிலாளர் பாதுகாப்பு மற்றும் சுற்றுச்சூழல் முயற்சிகள் மூலம் வணிகர்கள், மறுசுழற்சி தொழிலாளர்கள் மற்றும் உள்ளூர் சமூகங்களுக்கு KSMA ஆதரவு அளிக்கிறது.",
+                    })
+                  : unit.aboutLead}
               </p>
             </div>
 
@@ -70,8 +81,8 @@ export default function Activities({ lang = "en" }) {
                 <Recycle size={20} />
               </span>
               <div>
-                <strong>340+</strong>
-                <span>{tx(lang, "Active Initiatives Across Kerala", "കേരളത്തിലുടനീളമുള്ള സജീവ സംരംഭങ്ങൾ", "கேரளா முழுவதும் செயலில் உள்ள முயற்சிகள்")}</span>
+                <strong>{unit.stats[2]?.value || "340+"}</strong>
+                <span>{unit.stats[2]?.label || tx(lang, "Active Initiatives", "സജീവ സംരംഭങ്ങൾ", "செயலில் உள்ள முயற்சிகள்")}</span>
               </div>
             </div>
           </div>
@@ -88,30 +99,26 @@ export default function Activities({ lang = "en" }) {
               </button>
             ))}
           </div>
-
-          {toast && <div className="ks-inline-toast">{toast}</div>}
         </div>
       </section>
 
-      {/* Flagship Statewide Drives */}
+      {/* Flagship Drives */}
       <section className="ks-section" style={{ paddingTop: 28 }}>
         <div className="ks-container">
           <div className="ks-sec-head">
             <div>
-              <span className="ks-eyebrow green">
-                {tx(lang, "Featured Flagship Initiatives", "പ്രധാന സംസ്ഥാനതല സംരംഭങ്ങൾ", "முக்கிய மாநில முயற்சிகள்")}
-              </span>
+              <span className="ks-eyebrow green">{unit.heroEyebrow}</span>
               <h2 className="ks-h2">
-                {tx(lang, "Flagship Statewide Drives", "സംസ്ഥാനതല പ്രധാന പരിപാടികൾ", "மாநில அளவிலான முக்கிய இயக்கங்கள்")}
+                {scope.level === "state"
+                  ? tx(lang, "Flagship Statewide Drives", "സംസ്ഥാനതല പ്രധാന പരിപാടികൾ", "மாநில அளவிலான முக்கிய இயக்கங்கள்")
+                  : tx(lang, "Featured Unit Programmes", "പ്രധാന യൂണിറ്റ് പരിപാടികൾ", "முக்கிய பிரிவுத் திட்டங்கள்")}
               </h2>
             </div>
-            <span className="ks-muted-note">
-              {tx(lang, "Active Across 14 Kerala District Chapters", "കേരളത്തിലെ 14 ജില്ലാ യൂണിറ്റുകളിലും സജീവം", "கேரளாவின் 14 மாவட்ட பிரிவுகளிலும் செயலில்")}
-            </span>
+            <span className="ks-muted-note">{getUnitDisplayName(scope, lang)}</span>
           </div>
 
           <div className="ks-cards-2">
-            {(visibleDrives.length ? visibleDrives : FLAGSHIP_DRIVES).map((drive) => (
+            {(visibleDrives.length ? visibleDrives : sourceDrives).map((drive) => (
               <article key={drive.id} className="ks-flag-card">
                 <div className="ks-flag-media">
                   <img src={drive.image} alt={pickLang(lang, drive.title)} />
@@ -152,9 +159,9 @@ export default function Activities({ lang = "en" }) {
               <p className="ks-sub">
                 {tx(
                   lang,
-                  "Conferences, district awareness programmes, and leadership coordination sessions organized across Kerala.",
-                  "കേരളത്തിലുടനീളം സംഘടിപ്പിക്കുന്ന സമ്മേളനങ്ങൾ, ജില്ലാ ബോധവൽക്കരണ പരിപാടികൾ, നേതൃത്വ യോഗങ്ങൾ.",
-                  "கேரளா முழுவதும் நடத்தப்படும் மாநாடுகள், மாவட்ட விழிப்புணர்வு நிகழ்ச்சிகள் மற்றும் தலைமை ஒருங்கிணைப்பு அமர்வுகள்."
+                  `Conferences, awareness programmes, and leadership sessions for ${getUnitDisplayName(scope, lang)}.`,
+                  `${getUnitDisplayName(scope, lang)} തലത്തിൽ നടക്കുന്ന സമ്മേളനങ്ങളും ബോധവൽക്കരണ പരിപാടികളും നേതൃത്വ യോഗങ്ങളും.`,
+                  `${getUnitDisplayName(scope, lang)} அளவில் நடத்தப்படும் மாநாடுகள், விழிப்புணர்வு நிகழ்ச்சிகள் மற்றும் தலைமை அமர்வுகள்.`
                 )}
               </p>
             </div>
@@ -162,25 +169,16 @@ export default function Activities({ lang = "en" }) {
               <button
                 type="button"
                 className="ks-btn ks-btn-outline ks-btn-sm"
-                onClick={() =>
-                  notify(
-                    tx(
-                      lang,
-                      "2026 KSMA Annual Calendar schedule opened.",
-                      "2026 KSMA വാർഷിക കലണ്ടർ പട്ടിക തുറന്നു.",
-                      "2026 KSMA வருடாந்திர கால அட்டவணை திறக்கப்பட்டது."
-                    )
-                  )
-                }
+                onClick={() => setCalendarOpen(true)}
               >
-                <Download size={13} /> {tx(lang, "Download Annual Calendar", "വാർഷിക കലണ്ടർ", "வருடாந்திர காலண்டர்")}
+                <Download size={13} /> {tx(lang, "Annual Calendar", "വാർഷിക കലണ്ടർ", "வருடாந்திர காலண்டர்")}
               </button>
               <button
                 type="button"
                 className="ks-btn ks-btn-outline ks-btn-sm"
                 onClick={() => setEvtTab("All Events")}
               >
-                <Users size={13} /> {tx(lang, "Meetings Archive", "യോഗങ്ങളുടെ ശേഖരം", "கூட்டங்கள் ஆவணம்")}
+                <Users size={13} /> {tx(lang, "All Events", "എല്ലാ പരിപാടികളും", "அனைத்து நிகழ்வுகள்")}
               </button>
             </div>
           </div>
@@ -199,8 +197,13 @@ export default function Activities({ lang = "en" }) {
           </div>
 
           <div className="ks-cards-3">
-            {visibleEvents.map((ev) => (
-              <article key={ev.id} className="ks-event-card">
+            {(visibleEvents.length ? visibleEvents : sourceEvents).map((ev) => (
+              <article
+                key={ev.id}
+                className="ks-event-card"
+                style={{ cursor: "pointer" }}
+                onClick={() => setSelectedEvent(ev)}
+              >
                 <div className="ks-event-media">
                   <img src={ev.image} alt={pickLang(lang, ev.title)} />
                   <span className="ks-media-pill left">{pickLang(lang, ev.badge)}</span>
@@ -223,6 +226,83 @@ export default function Activities({ lang = "en" }) {
           </div>
         </div>
       </section>
+
+      {/* Animated Event Detail Popup */}
+      {selectedEvent && (
+        <div className="ks-modal-backdrop" onClick={() => setSelectedEvent(null)} role="dialog" aria-modal="true">
+          <div className="ks-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="ks-modal-head">
+              <div>
+                <span className="ks-eyebrow green">{pickLang(lang, selectedEvent.badge)}</span>
+                <h3 style={{ fontSize: 19, fontWeight: 800, color: "#0a2542" }}>
+                  {pickLang(lang, selectedEvent.title)}
+                </h3>
+              </div>
+              <button type="button" className="ks-modal-close" onClick={() => setSelectedEvent(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <img
+              src={selectedEvent.image}
+              alt={pickLang(lang, selectedEvent.title)}
+              style={{ width: "100%", height: 210, objectFit: "cover", borderRadius: 12, marginBottom: 14 }}
+            />
+            <p className="ks-meta-row" style={{ marginBottom: 6, fontWeight: 700, color: "#158049" }}>
+              <Calendar size={14} /> {pickLang(lang, selectedEvent.dateText)}
+            </p>
+            <p className="ks-meta-row" style={{ marginBottom: 12 }}>
+              <MapPin size={14} /> {pickLang(lang, selectedEvent.venue)}
+            </p>
+            <p style={{ fontSize: 14, color: "#334155", lineHeight: 1.65 }}>
+              {pickLang(lang, selectedEvent.desc)}
+            </p>
+            <div style={{ marginTop: 18, display: "flex", justifyContent: "flex-end" }}>
+              <button type="button" className="ks-btn ks-btn-primary ks-btn-sm" onClick={() => setSelectedEvent(null)}>
+                {tx(lang, "Close", "അടയ്ക്കുക", "மூடு")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Animated Annual Calendar Popup */}
+      {calendarOpen && (
+        <div className="ks-modal-backdrop" onClick={() => setCalendarOpen(false)} role="dialog" aria-modal="true">
+          <div className="ks-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="ks-modal-head">
+              <div>
+                <span className="ks-eyebrow">{getUnitDisplayName(scope, lang)}</span>
+                <h3 style={{ fontSize: 19, fontWeight: 800, color: "#0a2542" }}>
+                  {tx(lang, "2026–2027 Annual Calendar", "2026–2027 വാർഷിക കലണ്ടർ", "2026–2027 வருடாந்திர காலண்டர்")}
+                </h3>
+              </div>
+              <button type="button" className="ks-modal-close" onClick={() => setCalendarOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="ks-help-steps">
+              {sourceEvents.map((ev) => (
+                <div key={ev.id} className="ks-help-step">
+                  <span className="ks-help-icon blue">
+                    <Calendar size={16} />
+                  </span>
+                  <div>
+                    <strong>{pickLang(lang, ev.title)}</strong>
+                    <p>
+                      {pickLang(lang, ev.dateText)} · {pickLang(lang, ev.venue)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 18, display: "flex", justifyContent: "flex-end" }}>
+              <button type="button" className="ks-btn ks-btn-primary ks-btn-sm" onClick={() => setCalendarOpen(false)}>
+                {tx(lang, "Done", "ശരി", "சரி")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
