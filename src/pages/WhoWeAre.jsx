@@ -1,22 +1,29 @@
 import { Link } from "react-router-dom";
 import {
+  Building2,
   CheckCircle2,
   Eye,
   HeartHandshake,
   Leaf,
   Mail,
+  MapPin,
   Scale,
   ShieldCheck,
   Target,
   UserPlus,
 } from "lucide-react";
-import { ABOUT_KSMA_CONTENT, CORE_VALUES, KSMA_ORG } from "../data/ksmaData";
+import { ABOUT_KSMA_CONTENT, CORE_VALUES, HERO_SECTION, KSMA_ORG } from "../data/ksmaData";
+import { usePortal } from "../data/portalStore";
+import { buildUnitShowcase, getUnitDisplayName, useScope } from "../data/unitScope";
 import { pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
 const VALUE_ICONS = [ShieldCheck, Leaf, Scale, HeartHandshake];
 
 export default function WhoWeAre({ lang = "en", onOpenMembership }) {
+  const { users } = usePortal();
+  const { scope, setLevel } = useScope();
+  const unit = buildUnitShowcase(scope, lang, users);
   const paras = ABOUT_KSMA_CONTENT.paragraphs[lang] || ABOUT_KSMA_CONTENT.paragraphs.en;
 
   return (
@@ -26,17 +33,25 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
         <div className="ks-container ks-about-grid">
           <div className="ks-about-photo tall">
             <img
-              src="/images/about-crane.jpg"
+              src={HERO_SECTION.whoWeAreImage || "/images/about-crane.jpg"}
               alt={tx(lang, "KSMA Organized Scrap Yards", "KSMA സംഘടിത സ്ക്രാപ്പ് യാർഡുകൾ", "KSMA ஒழுங்கமைக்கப்பட்ட ஸ்கிராப் கிடங்குகள்")}
             />
+            <div className="ks-about-caption">
+              <strong>{unit.unitTitle}</strong>
+              <span>{unit.unitBadge}</span>
+            </div>
           </div>
 
           <div className="ks-about-copy">
-            <h1 className="ks-h1">{pickLang(lang, ABOUT_KSMA_CONTENT.title)}</h1>
+            <span className="ks-eyebrow">{unit.heroEyebrow}</span>
+            <h1 className="ks-h1">
+              {scope.level === "state" ? pickLang(lang, ABOUT_KSMA_CONTENT.title) : unit.unitTitle}
+            </h1>
             <span className="ks-subhead-cap">
               {tx(lang, KSMA_ORG.fullName, KSMA_ORG.fullNameMl, KSMA_ORG.fullNameTa)}
             </span>
 
+            {unit.aboutLead && <p style={{ fontWeight: 700, color: "#0d3867" }}>{unit.aboutLead}</p>}
             <p style={{ fontWeight: 700, color: "#0f2137" }}>{paras[0]}</p>
             {paras.slice(1).map((p, idx) => (
               <p key={idx}>{p}</p>
@@ -44,18 +59,16 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
 
             <div className="ks-mini-stats">
               <div>
+                <span>{tx(lang, "ACTIVE SHOWCASE", "നിലവിലെ തലം", "செயலில் உள்ள பிரிவு")}</span>
+                <strong>{getUnitDisplayName(scope, lang)}</strong>
+              </div>
+              <div>
                 <span>{tx(lang, "REGISTRATION NO.", "രജിസ്ട്രേഷൻ നമ്പർ", "பதிவு எண்")}</span>
                 <strong>{KSMA_ORG.regNo}</strong>
               </div>
               <div>
                 <span>{tx(lang, "ESTABLISHED", "സ്ഥാപിതം", "நிறுவப்பட்டது")}</span>
                 <strong>{KSMA_ORG.established}</strong>
-              </div>
-              <div>
-                <span>{tx(lang, "HEAD OFFICE", "ആസ്ഥാനം", "தலைமை அலுவலகம்")}</span>
-                <strong>
-                  {tx(lang, KSMA_ORG.headOfficeShort, KSMA_ORG.headOfficeShortMl, KSMA_ORG.headOfficeShortTa)}
-                </strong>
               </div>
             </div>
 
@@ -67,14 +80,77 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
                   ta: "எங்கள் குழு",
                 })}
               </Link>
-              <Link to="/about-aakrikada" className="ks-btn ks-btn-outline ks-btn-sm">
+              <Link to="/activities" className="ks-btn ks-btn-outline ks-btn-sm">
                 {pickLang(lang, {
-                  en: "About Aakrikada",
-                  ml: "ആക്രിക്കടയെക്കുറിച്ച്",
-                  ta: "அக்ரிகடா பற்றி",
+                  en: "Activities & Events",
+                  ml: "പ്രവർത്തനങ്ങളും പരിപാടികളും",
+                  ta: "செயல்பாடுகள் & நிகழ்வுகள்",
                 })}
               </Link>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3-Tier Organizational Structure */}
+      <section className="ks-section ks-section-soft" style={{ paddingBottom: 32 }}>
+        <div className="ks-container">
+          <div className="ks-center-head">
+            <span className="ks-eyebrow green">
+              {tx(lang, "3-Tier Democratic Structure", "ത്രിതല സംഘടനാ സംവിധാനം", "மூன்று நிலை அமைப்பு")}
+            </span>
+            <h2 className="ks-h2">
+              {tx(
+                lang,
+                "Operating at State, District & Meghala Levels",
+                "സംസ്ഥാനം, ജില്ല, മേഖല തലങ്ങളിലുള്ള പ്രവർത്തനം",
+                "மாநிலம், மாவட்டம் மற்றும் மேகலா நிலைகளில் செயல்பாடு"
+              )}
+            </h2>
+          </div>
+
+          <div className="ks-scope-cards-3" style={{ marginTop: 22, marginBottom: 0 }}>
+            <button
+              type="button"
+              className={`ks-scope-card${scope.level === "state" ? " active" : ""}`}
+              onClick={() => setLevel("state")}
+            >
+              <span className="ks-scope-icon navy">
+                <ShieldCheck size={20} />
+              </span>
+              <div>
+                <strong>{tx(lang, "State Level", "സംസ്ഥാന തലം", "மாநில நிலை")}</strong>
+                <span>{tx(lang, "Kerala Apex Committee & Policy", "സംസ്ഥാന കമ്മിറ്റിയും നയരൂപീകരണവും", "மாநிலக் குழு & கொள்கை")}</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`ks-scope-card${scope.level === "district" ? " active" : ""}`}
+              onClick={() => setLevel("district")}
+            >
+              <span className="ks-scope-icon blue">
+                <MapPin size={20} />
+              </span>
+              <div>
+                <strong>{tx(lang, "14 Districts", "14 ജില്ലകൾ", "14 மாவட்டங்கள்")}</strong>
+                <span>{tx(lang, "District Coordination & Clinics", "ജില്ലാ ഏകോപനവും സഹായവും", "மாவட்ட ஒருங்கிணைப்பு")}</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`ks-scope-card${scope.level === "meghala" ? " active" : ""}`}
+              onClick={() => setLevel("meghala")}
+            >
+              <span className="ks-scope-icon green">
+                <Building2 size={20} />
+              </span>
+              <div>
+                <strong>{tx(lang, "Meghala Units", "മേഖലാ യൂണിറ്റുകൾ", "மேகலா பிரிவுகள்")}</strong>
+                <span>{tx(lang, "Local Yard & Member Support", "പ്രാദേശിക വ്യാപാരി പിന്തുണ", "உள்ளூர் வணிகர் ஆதரவு")}</span>
+              </div>
+            </button>
           </div>
         </div>
       </section>
@@ -225,7 +301,7 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
               </button>
               <Link to="/contact" className="ks-btn ks-btn-dark-ghost">
                 <Mail size={15} />{" "}
-                {tx(lang, "Contact District Secretary", "ജില്ലാ സെക്രട്ടറിയുമായി ബന്ധപ്പെടുക", "மாவட்டச் செயலாளரைத் தொடர்பு கொள்ள")}
+                {tx(lang, "Contact Unit Secretariat", "യൂണിറ്റ് സെക്രട്ടറിയുമായി ബന്ധപ്പെടുക", "பிரிவுச் செயலாளரைத் தொடர்பு கொள்ள")}
               </Link>
             </div>
           </div>

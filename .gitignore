@@ -9,3 +9,14 @@ dist/
 !.env.example
 .DS_Store
 Thumbs.db
+.wrangler/
+.dev.vars
+backups/
+aakrikada-vendor-photos.json
+aakrikada-missing-photos.json
+vendors-page.html
+vendors-page_files/
+Vendor_Report*.csv
+vendor-*.pdf
+*.sql
+!migrations/*.sql

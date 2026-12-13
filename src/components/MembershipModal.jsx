@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
 import { KERALA_DISTRICTS } from "../data/ksmaData";
+import { usePortal } from "../data/portalStore";
+import { useScope } from "../data/unitScope";
 import { distName, pickLang, tx } from "../data/translations";
 
 const CATEGORIES = [
@@ -31,20 +33,39 @@ const CATEGORIES = [
 ];
 
 export default function MembershipModal({ lang = "en", open, onClose }) {
+  const { scope } = useScope();
+  const { submitInquiry } = usePortal();
   const [done, setDone] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [form, setForm] = useState({
     name: "",
     yardName: "",
     phone: "",
-    district: "Ernakulam",
+    district: scope.district || "Ernakulam",
     licenseType: "Scrap Merchant / Yard Owner",
   });
 
+  useEffect(() => {
+    if (scope.district) {
+      setForm((prev) => ({ ...prev, district: scope.district }));
+    }
+  }, [scope.district]);
+
   if (!open) return null;
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    setDone(true);
+    setSubmitError("");
+    const result = await submitInquiry({
+      name: form.name,
+      phone: form.phone,
+      district: form.district,
+      topic: "Membership enquiry",
+      message: `Business: ${form.yardName}; category: ${form.licenseType}`,
+      meghala: scope.meghala || "",
+    });
+    if (result.ok) setDone(true);
+    else setSubmitError(result.error || "Unable to submit your enquiry. Please try again.");
   };
 
   const resetAndClose = () => {
@@ -108,6 +129,7 @@ export default function MembershipModal({ lang = "en", open, onClose }) {
           </div>
         ) : (
           <form onSubmit={submit}>
+            {submitError && <p className="ks-form-error" role="alert">{submitError}</p>}
             <div className="ks-form-grid">
               <div className="ks-field">
                 <label>{tx(lang, "Merchant Full Name *", "വ്യാപാരിയുടെ മുഴുവൻ പേര് *", "வணிகர் முழுப் பெயர் *")}</label>

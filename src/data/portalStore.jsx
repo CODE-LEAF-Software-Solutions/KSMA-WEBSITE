@@ -1,13 +1,49 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { api, shrinkImage } from "./api";
 
 export const PORTAL_AREAS = {
-  Thiruvananthapuram: ["Attingal", "Balaramapuram", "East", "Nedumangad", "North", "South", "West"],
-  Kollam: ["Karunagappally", "Kollam", "Kottarakkara"],
-  Pathanamthitta: ["Kozhenchery", "Pandalam", "Pathanamthitta", "Thiruvalla"],
-  Alappuzha: ["Ambalapuzha", "Chengannur", "Cherthala", "Karthikapally", "Mavelikkara"],
-  Kottayam: ["Pala", "Changanassery", "Erattupetta", "Ettumanoor", "Kanjirappally", "Kottayam", "Vaikom"],
-  Idukki: ["Adimali", "Kattappana", "Rajakkad", "Thodupuzha"],
-  Ernakulam: [
+  "Thiruvananthapuram": [
+    "Attingal",
+    "Balaramapuram",
+    "East",
+    "Nedumangad",
+    "North",
+    "South",
+    "West"
+  ],
+  "Kollam": [
+    "Karunagapally",
+    "Kollam",
+    "Kottarakkara"
+  ],
+  "Pathanamthitta": [
+    "Kozhenchery",
+    "Pandalam",
+    "Pathanamthitta",
+    "Thiruvalla"
+  ],
+  "Alappuzha": [
+    "Ambalapuzha",
+    "Chengannur",
+    "Cherthala",
+    "Karthikapally",
+    "Mavelikara"
+  ],
+  "Kottayam": [
+    "Changanashery",
+    "Eerattupetta",
+    "Ettumanoor",
+    "Kanjirappally",
+    "Kottayam",
+    "Vaikom"
+  ],
+  "Idukki": [
+    "Adimali",
+    "Kattappana",
+    "Rajakkatt",
+    "Thodupuzha"
+  ],
+  "Ernakulam": [
     "Aluva East",
     "Aluva West",
     "Angamaly",
@@ -18,15 +54,57 @@ export const PORTAL_AREAS = {
     "Paravur",
     "Pattimattam",
     "Perumbavoor",
-    "Thripunithura",
+    "Thripunithura"
   ],
-  Thrissur: ["Chalakudy", "Chavakkad", "Kodungallur", "Thalappilly", "Thrissur"],
-  Palakkad: ["Alathur", "Chittur", "Mannarkkad", "Ottapalam", "Palakkad", "Pattambi"],
-  Malappuram: ["Eranad", "Kondotty", "Nilambur", "Perinthalmanna", "Ponnani", "Tirur", "Tirurangadi"],
-  Kozhikode: ["Koyilandi", "Kuttiyadi", "Mukkam", "North", "South", "Vadakara"],
-  Wayanad: ["Kalpetta", "Mananthavady", "Sulthan Bathery"],
-  Kannur: ["Kannur", "Koothuparambu-Iritty", "Pazhayangadi", "Taliparamba", "Thalassery"],
-  Kasaragod: ["Kanhangad", "Kasaragod", "Trikaripur"],
+  "Thrissur": [
+    "Chalakudy",
+    "Chavakkad",
+    "Kodungallur",
+    "Thalappully",
+    "Thrissur"
+  ],
+  "Palakkad": [
+    "Alathur",
+    "Chittur",
+    "Mannarkkad",
+    "Ottapalam",
+    "Palakkad",
+    "Pattambi"
+  ],
+  "Malappuram": [
+    "Eranadu",
+    "Kodotty",
+    "Nilambur",
+    "Perinthalmanna",
+    "Ponnani",
+    "Tirur",
+    "Tirurangadi"
+  ],
+  "Kozhikode": [
+    "Koyilandi",
+    "Kuttiyadi",
+    "Mukkam",
+    "North",
+    "South",
+    "Vadakara"
+  ],
+  "Wayanad": [
+    "Kalpetta",
+    "Manathavady",
+    "S Bathery"
+  ],
+  "Kannur": [
+    "Kannur",
+    "Koothuparambu-Iritty",
+    "Pazhayangadi",
+    "Thalassery",
+    "Thaliparambu"
+  ],
+  "Kasaragod": [
+    "Kanhangad",
+    "Kasargode",
+    "Trikaripur"
+  ]
 };
 
 export const BUSINESS_TYPES = [
@@ -39,6 +117,7 @@ export const BUSINESS_TYPES = [
 
 export const STATUS_LABELS = {
   active: { en: "Membership Active", ml: "സജീവം", ta: "செயலில்", tone: "green" },
+  unknown: { en: "Status Unconfirmed", ml: "സ്ഥിതി സ്ഥിരീകരിച്ചിട്ടില്ല", ta: "நிலை உறுதிப்படுத்தப்படவில்லை", tone: "slate" },
   due: { en: "Due (Unpaid)", ml: "കുടിശ്ശിക", ta: "நிலுவை", tone: "amber" },
   expired: { en: "Expired", ml: "കാലഹരണപ്പെട്ടു", ta: "காலாவதி", tone: "red" },
   pl: { en: "Pending Meghala Approval", ml: "മേഖലാ അനുമതി കാത്തിരിക്കുന്നു", ta: "மேகலா ஒப்புதல் நிலுவை", tone: "blue" },
@@ -48,340 +127,125 @@ export const STATUS_LABELS = {
   rej: { en: "Rejected", ml: "നിരസിച്ചു", ta: "நிராகரிக்கப்பட்டது", tone: "red" },
   tdel: { en: "Temporarily Removed", ml: "താൽക്കാലികമായി നീക്കി", ta: "தற்காலிகமாக நீக்கப்பட்டது", tone: "slate" },
   del: { en: "Removed (Permanent)", ml: "സ്ഥിരമായി നീക്കി", ta: "நிரந்தரமாக நீக்கப்பட்டது", tone: "red" },
+  corr: { en: "Correction Requested", ml: "തിരുത്തൽ ആവശ്യപ്പെട്ടു", ta: "திருத்தம் கோரப்பட்டது", tone: "amber" },
+  expiring: { en: "Active – Renewal Due Soon", ml: "സജീവം – ഉടൻ പുതുക്കണം", ta: "செயலில் – விரைவில் புதுப்பிக்கவும்", tone: "amber" },
   p_pending: { en: "Payment pending", ml: "അടയ്ക്കാനുണ്ട്", ta: "செலுத்த வேண்டும்", tone: "amber" },
   p_sub: { en: "Submitted for verification", ml: "പരിശോധനയ്ക്ക് സമർപ്പിച്ചു", ta: "சரிபார்ப்பிற்கு அனுப்பப்பட்டது", tone: "blue" },
   p_ok: { en: "Payment successful", ml: "പേയ്മെന്റ് വിജയകരം", ta: "கட்டணம் வெற்றி", tone: "green" },
 };
 
-const INITIAL_USERS = [
-  { id: 1, name: "Abdul Rahman", mobile: "9000000001", biz: "Rahman Scrap Traders", area: "Pala", dist: "Kottayam", st: "active", no: "001001", issue: "2026-04-01", valid: "2028-03-31", role: "member", btype: "bt1", h: ["Approved"] },
-  { id: 15, name: "Shabeer", mobile: "9446964444", biz: "ECO PEACE RECYCLERS", baddr: "Mudickal PO, Perumbavoor", area: "Perumbavoor", dist: "Ernakulam", st: "active", no: "001454", issue: "2026-01-01", valid: "2028-12-31", photo: "/images/committee/photo-3.jpg", role: "member", btype: "bt5", h: ["Approved"] },
-  { id: 2, name: "Suresh Kumar", mobile: "9000000002", biz: "SK Metals", area: "Pala", dist: "Kottayam", st: "active", no: "AKD-1002", issue: "2025-04-01", valid: "2026-11-05", role: "member", btype: "bt2", h: ["Approved"] },
-  { id: 3, name: "Mohammed Ali", mobile: "9000000003", biz: "Ali Recyclers", area: "Pala", dist: "Kottayam", st: "due", no: "AKD-1003", issue: "2024-05-01", valid: "2026-04-30", role: "member", btype: "bt3", h: ["Approved"] },
-  { id: 4, name: "Joseph Thomas", mobile: "9000000004", biz: "JT Paper & Scrap", area: "Pala", dist: "Kottayam", st: "pl", no: "", valid: "", role: "member", btype: "bt2", h: ["Submitted"] },
-  { id: 5, name: "Biju P", mobile: "9000000005", biz: "Biju Iron Mart", area: "Ettumanoor", dist: "Kottayam", st: "pd", no: "", valid: "", role: "member", btype: "bt1", h: ["Submitted", "Meghala approved"] },
-  { id: 6, name: "Anil Nair", mobile: "9000000006", biz: "Nair Traders", area: "Vaikom", dist: "Kottayam", st: "ps", no: "", valid: "", role: "member", btype: "bt4", h: ["Submitted", "Meghala approved", "District approved"] },
-  { id: 7, name: "Mary Joseph", mobile: "9000000007", biz: "MJ Recyclers", area: "Pala", dist: "Kottayam", st: "pp", no: "", valid: "", role: "member", btype: "bt5", h: ["Submitted", "Meghala approved", "District approved", "State approved"] },
-  { id: 8, name: "Rajan K", mobile: "9000000008", biz: "RK Scrap", area: "Pala", dist: "Kottayam", st: "tdel", no: "AKD-1008", valid: "2027-01-31", role: "member", btype: "bt1", h: ["Approved", "Temp removed"] },
-  { id: 10, link: 12, name: "Meghala Committee – Pala, Kottayam", mobile: "9000000010", dist: "Kottayam", area: "Pala", role: "local" },
-  { id: 12, link: 10, name: "Meghala Admin – Pala (member)", mobile: "9000000010", biz: "Pala Scrap Traders", area: "Pala", dist: "Kottayam", st: "active", no: "AKD-1012", issue: "2025-04-01", valid: "2027-03-31", role: "member", btype: "bt5", h: ["Approved", "Active"] },
-  { id: 20, link: 13, name: "District Committee – Kottayam", mobile: "9000000020", dist: "Kottayam", role: "district" },
-  { id: 13, link: 20, name: "District Admin – Kottayam (member)", mobile: "9000000020", biz: "Kottayam Metals", area: "Pala", dist: "Kottayam", st: "active", no: "AKD-1013", issue: "2025-04-01", valid: "2027-03-31", role: "member", btype: "bt1", h: ["Approved", "Active"] },
-  { id: 30, link: 14, name: "State Committee", mobile: "9000000030", role: "state" },
-  { id: 14, link: 30, name: "State Admin (member)", mobile: "9000000030", biz: "Kerala Recyclers", area: "Pala", dist: "Kottayam", st: "active", no: "AKD-1014", issue: "2025-04-01", valid: "2027-03-31", role: "member", btype: "bt5", h: ["Approved", "Active"] },
-  { id: 40, name: "System Admin", mobile: "9000000040", role: "admin" },
-];
-
-const INITIAL_PAYS = [
-  { id: 1, mid: 1, st: "p_ok", ref: "SIM-0001", amt: 1000 },
-  { id: 2, mid: 2, st: "p_pending", ref: "", amt: 1000 },
-  { id: 3, mid: 3, st: "p_pending", ref: "", amt: 1000 },
-  { id: 4, mid: 7, st: "p_pending", ref: "", amt: 1000 },
-];
-
-const INITIAL_ALERTS = [
-  { id: 1, mid: 1, text: "Your membership is approved.", read: false },
-  { id: 2, mid: 2, text: "Renewal reminder: please pay before 2026-12-31.", read: false },
-  { id: 3, mid: 3, text: "Membership fee is due. Pay online to restore your card.", read: false },
-  { id: 4, mid: 7, text: "Application approved by State Committee. Fee payment pending.", read: false },
-];
-
 const PortalContext = createContext(null);
+const STATUS_TO_UI = { application: "pl", pending_meghala: "pl", pending_district: "pd", pending_state: "ps", correction: "corr", fee_pending: "pp", rejected: "rej", suspended: "tdel", removed: "del" };
+const MEMBERSHIP_TO_UI = { active: "active", expiring: "expiring", expired: "expired", unconfirmed: "unknown" };
 
-const STORAGE_KEY = "ksma_portal_state_v3";
-
-function loadSavedState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+function toMember(m) {
+  const st = m.status === "active" ? (MEMBERSHIP_TO_UI[m.membership_state] || "unknown") : (STATUS_TO_UI[m.status] || "unknown");
+  return {
+    ...m, id: m.id, name: m.full_name || "", biz: m.business_name || "", btype: m.business_type || "bt5", dob: m.date_of_birth || "",
+    baddr: m.business_address || "", addr: m.home_address || "", mobile: m.phone || "", dist: m.district || "", area: m.meghala || "",
+    st, no: m.ksma_no || "", valid: m.subscription_expiry || "", issue: m.registered_at || "", verifyCode: m.verify_code || "", statusNote: m.status_note || "",
+    photo: m.photo_key ? `/api/files/${m.photo_key}` : "", role: "member",
+  };
+}
+export function toUser(user) {
+  if (!user) return null;
+  const member = user.member ? toMember(user.member) : null;
+  const role = user.role === "meghala" ? "local" : user.role;
+  return {
+    ...(member || {}), id: member?.id || user.id, accountId: user.id, memberId: user.memberId, mobile: user.loginId, loginId: user.loginId,
+    role, apiRole: user.role, dist: user.district || member?.dist || "", area: user.meghala || member?.area || "", district: user.district, meghala: user.meghala,
+    name: member?.name || user.displayName || "Committee", st: member?.st || "active", mustChangePassword: user.mustChangePassword, linked: user.linked || [],
+  };
+}
+// Keep the static district/Meghala lookup (used by selectors across the site) in sync with the database.
+function syncAreas(chapters) {
+  for (const k of Object.keys(PORTAL_AREAS)) delete PORTAL_AREAS[k];
+  for (const c of chapters) (PORTAL_AREAS[c.district] ||= []).push(c.meghala);
 }
 
 export function PortalProvider({ children }) {
-  const saved = loadSavedState();
-  const [users, setUsers] = useState(saved?.users || INITIAL_USERS);
-  const [pays, setPays] = useState(saved?.pays || INITIAL_PAYS);
-  const [alerts, setAlerts] = useState(saved?.alerts || INITIAL_ALERTS);
-  const [customNotices, setCustomNotices] = useState(saved?.customNotices || []);
-  const [fee, setFee] = useState(saved?.fee || 1000);
-  const [currentUserId, setCurrentUserId] = useState(saved?.currentUserId || null);
-  const [logs, setLogs] = useState(saved?.logs || ["System initialised (demo)"]);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [chapters, setChapters] = useState([]);
+  const [notices, setNotices] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [settings, setSettings] = useState({ fee_paise: 100000, validity_years: 2, registration_open: true, online_payments: false });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const fail = (e) => { setError(e.message); return false; };
+
+  const mapNotice = (n) => ({ ...n, dist: n.district || "", tags: [n.category, "Official", n.level], metaLeft: [n.district, n.meghala, String(n.created_at || "").slice(0, 10)].filter(Boolean).join(" • "), fullText: n.summary, accent: n.is_important ? "amber" : n.level === "meghala" ? "green" : "blue", action: "View" });
+  const loadNotices = async () => { const d = await api("/api/notices"); setNotices(d.notices || []); };
+  const loadChapters = async () => {
+    // Only replace the built-in lists when the backend really answered with chapters (a static preview such as Vercel has no /api).
+    const d = await api("/api/chapters");
+    const list = Array.isArray(d.chapters) ? d.chapters : [];
+    if (list.length) { syncAreas(list); setChapters(list); }
+  };
+  const loadPayments = async () => { try { const d = await api("/api/payments"); setPayments(d.payments || []); } catch (e) { fail(e); } };
+  const refreshUser = async () => { const { user } = await api("/api/auth/me"); const mapped = toUser(user); setCurrentUser(mapped); return mapped; };
 
   useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const [site] = await Promise.all([api("/api/site"), loadChapters(), refreshUser(), loadNotices()]);
+        if (alive) setSettings((s) => ({ ...s, ...site.settings }));
+      } catch (e) { if (alive) setError(e.message); }
+      finally { if (alive) setLoading(false); }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const login = async (mobile, password) => {
+    try { const { user } = await api("/api/auth/login", { method: "POST", body: { mobile: mobile.trim(), password } }); const mapped = toUser(user); setCurrentUser(mapped); loadNotices().catch(() => {}); return { ok: true, user: mapped }; }
+    catch (e) { return { ok: false, error: e.message }; }
+  };
+  const logout = async () => { try { await api("/api/auth/logout", { method: "POST", body: {} }); } finally { setCurrentUser(null); setPayments([]); loadNotices().catch(() => {}); } };
+  const registerMember = async (form) => {
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ users, pays, alerts, customNotices, fee, currentUserId, logs })
-      );
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [users, pays, alerts, customNotices, fee, currentUserId, logs]);
-
-  const resetDemoData = () => {
-    setUsers(INITIAL_USERS);
-    setPays(INITIAL_PAYS);
-    setAlerts(INITIAL_ALERTS);
-    setCustomNotices([]);
-    setFee(1000);
-    setLogs(["Demo data reset"]);
+      const r = await api("/api/auth/register", { method: "POST", body: { name: form.name, mobile: form.mobile, password: form.password, email: form.email, dateOfBirth: form.dob, homeAddress: form.addr, business: form.biz, businessType: form.btype, businessAddress: form.baddr, district: form.dist, meghala: form.area } });
+      if (form.photoFile) { try { await api("/api/profile/photo", { method: "POST", raw: await shrinkImage(form.photoFile), headers: { "content-type": "image/jpeg" } }); } catch { /* photo can be added later from the portal */ } }
+      await refreshUser();
+      return { ok: true, ref: r.reference };
+    } catch (e) { return { ok: false, error: e.message }; }
+  };
+  const changePassword = async (current, next) => { try { await api("/api/auth/password", { method: "POST", body: { current, next } }); await refreshUser(); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } };
+  const switchAccount = async (accountId) => { try { const { user } = await api("/api/auth/switch", { method: "POST", body: { accountId } }); const mapped = toUser(user); setCurrentUser(mapped); return mapped; } catch (e) { return fail(e); } };
+  const submitInquiry = async (inquiry) => { try { const r = await api("/api/inquiries", { method: "POST", body: inquiry }); return { ok: true, reference: r.reference }; } catch (e) { setError(e.message); return { ok: false, error: e.message }; } };
+  const updateMemberProfile = async (memberId, u) => {
+    setError("");
+    const body = {};
+    if (u.name !== undefined) body.name = u.name;
+    if (u.biz !== undefined) body.business = u.biz;
+    if (u.btype !== undefined) body.businessType = u.btype;
+    if (u.email !== undefined) body.email = u.email;
+    if (u.dob !== undefined) body.dateOfBirth = u.dob;
+    if (u.addr !== undefined) body.homeAddress = u.addr;
+    if (u.baddr !== undefined) body.businessAddress = u.baddr;
+    try { await api(`/api/members/${encodeURIComponent(memberId)}`, { method: "PATCH", body }); await refreshUser(); return true; }
+    catch (e) { return fail(e); }
+  };
+  const uploadMemberPhoto = async (file) => { try { const d = await api("/api/profile/photo", { method: "POST", raw: await shrinkImage(file), headers: { "content-type": "image/jpeg" } }); await refreshUser(); return d.photoUrl; } catch (e) { fail(e); return ""; } };
+  const resubmitApplication = async () => { try { await api(`/api/members/${currentUser.memberId}/resubmit`, { method: "POST", body: {} }); await refreshUser(); return true; } catch (e) { return fail(e); } };
+  const submitPayment = async ({ mode, reference }) => { try { await api("/api/payments", { method: "POST", body: { mode, reference } }); await loadPayments(); return true; } catch (e) { return fail(e); } };
+  const startOnlinePayment = async () => {
     try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
-    }
+      const order = await api("/api/payments/razorpay/order", { method: "POST", body: {} });
+      await new Promise((resolve, reject) => { if (window.Razorpay) return resolve(); const s = document.createElement("script"); s.src = "https://checkout.razorpay.com/v1/checkout.js"; s.onload = resolve; s.onerror = () => reject(new Error("Could not load the payment window.")); document.head.appendChild(s); });
+      return await new Promise((resolve) => {
+        const rz = new window.Razorpay({ key: order.keyId, amount: order.amount, currency: "INR", order_id: order.orderId, name: "KSMA", description: "Membership fee",
+          handler: async (r) => { try { await api("/api/payments/razorpay/verify", { method: "POST", body: r }); await refreshUser(); await loadPayments(); resolve(true); } catch (e) { fail(e); resolve(false); } },
+          modal: { ondismiss: () => resolve(false) } });
+        rz.open();
+      });
+    } catch (e) { return fail(e); }
   };
 
-  const updateMemberProfile = (memberId, updates) => {
-    setUsers((prev) =>
-      prev.map((m) => (m.id === memberId ? { ...m, ...updates } : m))
-    );
-    setLogs((prev) => [...prev, `Profile updated for member #${memberId}`]);
-  };
-
-  const currentUser = users.find((u) => u.id === currentUserId) || null;
-
-  const login = (mobile, password, lang = "en") => {
-    const mob = mobile.trim();
-    const candidates = users.filter((m) => m.mobile === mob && m.st !== "del");
-    const match = candidates.sort((a, b) => (a.role === "member" ? 1 : 0) - (b.role === "member" ? 1 : 0))[0];
-    if (!match || password !== (match.pw || "demo123")) {
-      const msg =
-        lang === "ml"
-          ? "മൊബൈൽ നമ്പറോ പാസ്‌വേഡോ തെറ്റാണ്."
-          : lang === "ta"
-          ? "மொபைல் எண் அல்லது கடவுச்சொல் தவறானது."
-          : "Mobile number or password is incorrect.";
-      return { ok: false, error: msg };
-    }
-    if (match.st === "tdel") {
-      const msg =
-        lang === "ml"
-          ? "നിങ്ങളുടെ അംഗത്വം താൽക്കാലികമായി നീക്കിയിരിക്കുകയാണ്. മേഖലാ കമ്മിറ്റിയുമായി ബന്ധപ്പെടുക."
-          : lang === "ta"
-          ? "உங்கள் உறுப்பினர் தற்காலிகமாக நீக்கப்பட்டுள்ளது. மேகலா குழுவைத் தொடர்பு கொள்ளவும்."
-          : "Your membership is temporarily removed. Contact your Meghala Committee.";
-      return { ok: false, error: msg };
-    }
-    setCurrentUserId(match.id);
-    return { ok: true, user: match };
-  };
-
-  const logout = () => setCurrentUserId(null);
-
-  const switchLinkedAccount = () => {
-    if (!currentUser?.link) return;
-    setCurrentUserId(currentUser.link);
-    setLogs((prev) => [...prev, `${currentUser.name} switched account`]);
-  };
-
-  const registerMember = (form, lang = "en") => {
-    const mob = form.mobile.trim();
-    if (users.some((u) => u.mobile === mob && u.st !== "del")) {
-      const msg =
-        lang === "ml"
-          ? "ഈ മൊബൈൽ നമ്പർ ഇതിനകം രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്."
-          : lang === "ta"
-          ? "இந்த மொபைல் எண் ஏற்கனவே பதிவு செய்யப்பட்டுள்ளது."
-          : "This mobile number is already registered.";
-      return { ok: false, error: msg };
-    }
-    const id = (Date.now() % 100000) + 100;
-    const newMember = {
-      id,
-      name: form.name.trim(),
-      mobile: mob,
-      dob: form.dob || "",
-      addr: form.addr.trim(),
-      baddr: form.baddr.trim(),
-      biz: form.biz.trim(),
-      btype: form.btype || "bt5",
-      dist: form.dist,
-      area: form.area,
-      photo: form.photo || "",
-      pw: form.password,
-      st: "pl",
-      no: "",
-      valid: "",
-      role: "member",
-      h: ["Submitted"],
-    };
-    setUsers((prev) => [...prev, newMember]);
-    setLogs((prev) => [...prev, `New application AKD-APP-${id}: ${newMember.name}`]);
-    return { ok: true, ref: `AKD-APP-${id}`, member: newMember };
-  };
-
-  const approveMember = (memberId, approved) => {
-    setUsers((prev) =>
-      prev.map((m) => {
-        if (m.id !== memberId) return m;
-        if (!approved) {
-          return { ...m, st: "rej", h: [...(m.h || []), "Rejected"] };
-        }
-        if (m.st === "pl") return { ...m, st: "pd", h: [...(m.h || []), "Meghala approved"] };
-        if (m.st === "pd") return { ...m, st: "ps", h: [...(m.h || []), "District approved"] };
-        return { ...m, st: "pp", h: [...(m.h || []), "State approved"] };
-      })
-    );
-    const target = users.find((m) => m.id === memberId);
-    if (approved && target?.st === "ps") {
-      setPays((prev) => [
-        ...prev,
-        { id: (Date.now() % 100000) + 10, mid: memberId, st: "p_pending", ref: "", amt: fee },
-      ]);
-      setAlerts((prev) => [
-        ...prev,
-        { id: Date.now(), mid: memberId, text: "State approved. Please pay membership fee.", read: false },
-      ]);
-    }
-    setLogs((prev) => [
-      ...prev,
-      `${currentUser?.role || "committee"}: ${approved ? "approved" : "rejected"} ${target?.name || memberId}`,
-    ]);
-  };
-
-  const computeCycleDates = () => {
-    const now = new Date();
-    const issue = now.toISOString().slice(0, 10);
-    const exp = new Date(now);
-    exp.setFullYear(exp.getFullYear() + 2);
-    exp.setDate(exp.getDate() - 1);
-    return { issue, valid: exp.toISOString().slice(0, 10) };
-  };
-
-  const activateMemberCertificate = (memberId, note = "Payment completed — Certificate renewed") => {
-    const { issue, valid } = computeCycleDates();
-    setUsers((prev) =>
-      prev.map((m) =>
-        m.id === memberId
-          ? {
-              ...m,
-              st: "active",
-              no: m.no || String(1000 + m.id).padStart(6, "0"),
-              issue,
-              valid,
-              h: [...(m.h || []), note],
-            }
-          : m
-      )
-    );
-  };
-
-  const submitPayment = (payId) => {
-    const pay = pays.find((p) => p.id === payId);
-    const targetMid = pay?.mid || currentUserId;
-    const txRef = `RZP-${Date.now().toString().slice(-6)}`;
-    if (pay) {
-      setPays((prev) =>
-        prev.map((p) => (p.id === payId ? { ...p, st: "p_ok", ref: txRef } : p))
-      );
-    } else if (targetMid) {
-      setPays((prev) => [
-        ...prev,
-        { id: (Date.now() % 100000) + 10, mid: targetMid, st: "p_ok", ref: txRef, amt: fee },
-      ]);
-    }
-    if (targetMid) {
-      activateMemberCertificate(targetMid, `Online payment ${txRef} — Certificate renewed`);
-      setAlerts((prev) => [
-        ...prev,
-        {
-          id: Date.now(),
-          mid: targetMid,
-          text: `Payment successful (${txRef}). Membership renewed and certificate updated.`,
-          read: false,
-        },
-      ]);
-      setLogs((prev) => [...prev, `Online payment ${txRef} captured for member #${targetMid} — Certificate reset`]);
-    }
-    return txRef;
-  };
-
-  const renewCurrentMembership = (memberId) => {
-    const existingPending = pays.find(
-      (p) => p.mid === memberId && (p.st === "p_pending" || p.st === "p_sub")
-    );
-    return submitPayment(existingPending?.id);
-  };
-
-  const verifyPayment = (payId) => {
-    const pay = pays.find((p) => p.id === payId);
-    if (!pay) return;
-    const txRef = `SIM-${1000 + payId}`;
-    setPays((prev) =>
-      prev.map((p) =>
-        p.id === payId ? { ...p, st: "p_ok", ref: txRef } : p
-      )
-    );
-    activateMemberCertificate(pay.mid, "Payment verified — Certificate issued");
-    setAlerts((prev) => [
-      ...prev,
-      { id: Date.now(), mid: pay.mid, text: "Payment verified. Digital membership card issued.", read: false },
-    ]);
-    setLogs((prev) => [...prev, `Payment verified for member #${pay.mid}`]);
-  };
-
-  const publishNotice = (notice) => {
-    const rawLevel = notice.level || "state";
-    const level = rawLevel === "local" ? "meghala" : rawLevel;
-    const dist = level !== "state" ? notice.dist || "" : "";
-    const meghala = level === "meghala" ? notice.meghala || "" : "";
-    const today = new Date().toISOString().slice(0, 10);
-    const metaParts = [dist, meghala, today].filter(Boolean);
-    const item = {
-      id: `not-custom-${Date.now()}`,
-      level,
-      dist,
-      meghala,
-      category: notice.category || "General",
-      tags: [notice.category || "General", "Official", level],
-      title: notice.title,
-      summary: notice.summary,
-      metaLeft: metaParts.join(" • "),
-      action: "View",
-      accent: notice.important ? "amber" : level === "meghala" ? "green" : "blue",
-      fullText: notice.summary,
-    };
-    setCustomNotices((prev) => [item, ...prev]);
-    setLogs((prev) => [...prev, `Notice published (${level}): ${notice.title}`]);
-  };
-
-  const markAlertRead = (id) => {
-    setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, read: true } : a)));
-  };
-
-  return (
-    <PortalContext.Provider
-      value={{
-        users,
-        pays,
-        alerts,
-        customNotices,
-        fee,
-        setFee,
-        currentUser,
-        logs,
-        login,
-        logout,
-        switchLinkedAccount,
-        registerMember,
-        approveMember,
-        submitPayment,
-        renewCurrentMembership,
-        verifyPayment,
-        publishNotice,
-        markAlertRead,
-        updateMemberProfile,
-        resetDemoData,
-      }}
-    >
-      {children}
-    </PortalContext.Provider>
-  );
+  const fee = settings.fee_paise / 100;
+  return <PortalContext.Provider value={{
+    currentUser, chapters, notices, customNotices: notices.filter((n) => n.audience === "public").map(mapNotice), payments, fee, settings, onlinePayments: !!settings.online_payments, users: [],
+    loading, error, clearError: () => setError(""), login, logout, registerMember, changePassword, switchAccount, submitInquiry, updateMemberProfile, uploadMemberPhoto,
+    resubmitApplication, submitPayment, startOnlinePayment, loadPayments, loadNotices, loadChapters, refreshUser, setSettings,
+  }}>{children}</PortalContext.Provider>;
 }
-
-export function usePortal() {
-  return useContext(PortalContext);
-}
+export function usePortal() { return useContext(PortalContext); }

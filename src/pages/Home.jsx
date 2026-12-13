@@ -1,16 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  Bell,
   Building2,
   Calendar,
   CheckCircle2,
   FileText,
   HeartHandshake,
-  Mail,
   MapPin,
-  MessageSquareQuote,
   Phone,
   Recycle,
   Send,
@@ -21,28 +18,23 @@ import {
 import {
   ABOUT_KSMA_CONTENT,
   ACTION_GALLERY,
-  CLIENT_TESTIMONIALS,
-  EXECUTIVE_MEMBERS,
   HERO_PILLARS,
-  HOME_ACTIVITIES,
+  HERO_SECTION,
   KERALA_DISTRICTS,
   KSMA_ORG,
   NOTICES_LIST,
   OFFICE_BEARERS,
-  STEERING_MEMBERS,
 } from "../data/ksmaData";
 import { PORTAL_AREAS, usePortal } from "../data/portalStore";
+import { buildUnitShowcase, getUnitDisplayName, useScope } from "../data/unitScope";
 import { NOTICE_CAT_LABELS, distName, noticeTagLabel, pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
 const PILLAR_ICONS = [Users, ShieldCheck, Recycle, HeartHandshake];
 
 const MEMBER_TABS = [
+  { key: "Active Unit Leadership", en: "Active Unit Showcase", ml: "നിലവിലെ യൂണിറ്റ്", ta: "தற்போதைய பிரிவு" },
   { key: "State office bearers", en: "State office bearers", ml: "സംസ്ഥാന ഭാരവാഹികൾ", ta: "மாநில நிர்வாகிகள்" },
-  { key: "State steering committee", en: "State steering committee", ml: "സംസ്ഥാന സ്റ്റിയറിംഗ് കമ്മിറ്റി", ta: "மாநில வழிகாட்டுதல் குழு" },
-  { key: "State executive committee", en: "State executive committee", ml: "സംസ്ഥാന എക്സിക്യൂട്ടീവ് കമ്മിറ്റി", ta: "மாநில செயற்குழு" },
-  { key: "District committee", en: "District committee", ml: "ജില്ലാ കമ്മിറ്റി", ta: "மாவட்ட குழு" },
-  { key: "Meghala committee", en: "Meghala committee", ml: "മേഖലാ കമ്മിറ്റി", ta: "மேகலா குழு" },
 ];
 
 const GRIEVANCE_TOPICS = [
@@ -54,29 +46,73 @@ const GRIEVANCE_TOPICS = [
 ];
 
 export default function Home({ lang }) {
-  const { customNotices } = usePortal();
+  const { customNotices, users, submitInquiry } = usePortal();
+  const { scope, setMeghala } = useScope();
+  const unit = buildUnitShowcase(scope, lang, users);
+
   const [noticeTab, setNoticeTab] = useState("All Notices");
-  const [memberTab, setMemberTab] = useState("State office bearers");
+  const [memberTab, setMemberTab] = useState(
+    scope.level === "state" ? "State office bearers" : "Active Unit Leadership"
+  );
   const [selectedOfficer, setSelectedOfficer] = useState(null);
   const [grievanceDone, setGrievanceDone] = useState(false);
+  const [grievanceError, setGrievanceError] = useState("");
   const [grievance, setGrievance] = useState({
     name: "",
     phone: "",
-    district: "Ernakulam",
+    district: scope.district || "Ernakulam",
     topic: "General Enquiry / Licensing",
     message: "",
   });
 
-  const allNotices = [...customNotices, ...NOTICES_LIST];
+  useEffect(() => {
+    setMemberTab(scope.level === "state" ? "State office bearers" : "Active Unit Leadership");
+    setGrievance((prev) => ({ ...prev, district: scope.district || prev.district }));
+  }, [scope.level, scope.district, scope.meghala]);
+
+  const rawNotices = unit.generatedNotice
+    ? [unit.generatedNotice, ...customNotices, ...NOTICES_LIST]
+    : [...customNotices, ...NOTICES_LIST];
+
+  const scopedNotices =
+    scope.level === "state"
+      ? rawNotices
+      : rawNotices.filter((n) => {
+          if (n.level === "state") return true;
+          if (scope.level === "district") return n.dist === scope.district;
+          return n.dist === scope.district && (!n.meghala || n.meghala === scope.meghala);
+        });
+
   const filteredNotices =
     noticeTab === "All Notices"
-      ? allNotices.slice(0, 3)
-      : allNotices.filter((n) => n.category === noticeTab).slice(0, 3);
+      ? scopedNotices.slice(0, 3)
+      : scopedNotices.filter((n) => n.category === noticeTab).slice(0, 3);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setGrievanceDone(true);
+    setGrievanceError("");
+    const result = await submitInquiry(grievance);
+    if (result.ok) setGrievanceDone(true);
+    else setGrievanceError(result.error);
   };
+
+  const visibleMemberTabs =
+    scope.level === "state"
+      ? MEMBER_TABS.filter((t) => t.key !== "Active Unit Leadership")
+      : MEMBER_TABS;
+
+  const activePillars = HERO_PILLARS.map((p, idx) => {
+    const statItem = unit.stats[idx];
+    if (scope.level === "state" || !statItem) return p;
+    return {
+      ...p,
+      title: {
+        en: `${statItem.value} · ${statItem.label}`,
+        ml: `${statItem.value} · ${statItem.label}`,
+        ta: `${statItem.value} · ${statItem.label}`,
+      },
+    };
+  });
 
   return (
     <div className="ks-page">
@@ -89,7 +125,7 @@ export default function Home({ lang }) {
           </span>
           <div className="ks-ticker-viewport">
             <div className="ks-ticker-track">
-              {[...allNotices, ...allNotices].map((n, idx) => (
+              {[...scopedNotices, ...scopedNotices].map((n, idx) => (
                 <Link key={`${n.id}-${idx}`} to="/notices">
                   {lang === "ml" && n.titleMl
                     ? n.titleMl
@@ -104,31 +140,54 @@ export default function Home({ lang }) {
       </div>
 
       {/* HERO */}
-      <section className="ks-hero">
+      <section
+        className="ks-hero"
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+          const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+          e.currentTarget.style.setProperty("--hx", `${(x * -12).toFixed(1)}px`);
+          e.currentTarget.style.setProperty("--hy", `${(y * -8).toFixed(1)}px`);
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.setProperty("--hx", "0px");
+          e.currentTarget.style.setProperty("--hy", "0px");
+        }}
+      >
         <div className="ks-hero-backdrop" aria-hidden="true">
           <img
-            src="/images/hero-kerala.png"
+            src={unit.heroImage || HERO_SECTION.heroImage || "/images/hero-scrap-sunset.jpg"}
             alt=""
+            loading="eager"
           />
+          <span className="ks-hero-sunbeam" />
         </div>
         <div className="ks-hero-scrim" aria-hidden="true" />
 
         <div className="ks-container ks-hero-inner">
           <div className="ks-hero-copy">
-            <h1 className="ks-h1">
-              {pickLang(lang, {
-                en: "Recycle for a better planet",
-                ml: "ഭൂമിയെ സംരക്ഷിക്കാൻ കൈ കോർക്കൂ പുനരുപയോഗത്തിലൂടെ",
-                ta: "பூமியை காக்க கைகோருங்கள் மறுபயன்பாடு மூலம்",
+            <div className="ks-hero-unit-pill">
+              <span className="ks-unit-dot" />
+              {unit.heroEyebrow}
+            </div>
+
+            <h1 className="ks-h1">{unit.heroHeading}</h1>
+            <p className="ks-hero-tagline">{unit.heroSubline}</p>
+
+            <div className="ks-hero-circles">
+              {activePillars.map((p, idx) => {
+                const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
+                return (
+                  <div key={p.id} className="ks-hero-circle-item">
+                    <span className={`ks-hero-circle ${p.tone}`}>
+                      <Icon size={22} />
+                    </span>
+                    <strong>{pickLang(lang, p.title)}</strong>
+                  </div>
+                );
               })}
-            </h1>
-            <p className="ks-hero-desc">
-              {pickLang(lang, {
-                en: "KSMA is a registered welfare association working for scrap merchants across Kerala. Join the association as a member and manage your membership online.",
-                ml: "കേരളത്തിലെ സ്ക്രാപ്പ് വ്യാപാരികളുടെ ക്ഷേമത്തിനായി പ്രവർത്തിക്കുന്ന രജിസ്റ്റർ ചെയ്ത സംഘടനയാണ് KSMA. അസോസിയേഷനിൽ അംഗമായി ചേർന്ന് അംഗത്വം ഓൺലൈനായി കൈകാര്യം ചെയ്യുക.",
-                ta: "KSMA என்பது கேரளாவின் ஸ்க்ராப் வணிகர்களின் நலனுக்காகப் பணியாற்றும் பதிவு செய்யப்பட்ட சங்கம். சங்கத்தில் உறுப்பினராகச் சேர்ந்து உங்கள் உறுப்பினர் பதிவை ஆன்லைனில் நிர்வகியுங்கள்.",
-              })}
-            </p>
+            </div>
+
             <div className="ks-hero-actions">
               <Link to="/who-we-are" className="ks-btn ks-btn-primary">
                 {pickLang(lang, {
@@ -147,67 +206,55 @@ export default function Home({ lang }) {
               </Link>
             </div>
             <p className="ks-hero-footnote">
-              Regd. No. {KSMA_ORG.regNo} · Established {KSMA_ORG.established} · {KSMA_ORG.headOfficeShort}
+              {getUnitDisplayName(scope, lang)} · {tx(lang, "Regd. No.", "രജി. നമ്പർ", "பதிவு எண்")}{" "}
+              {KSMA_ORG.regNo} · {tx(lang, "Est.", "സ്ഥാപിതം", "நிறுவப்பட்டது")} {KSMA_ORG.established}
             </p>
-          </div>
-        </div>
-
-        {/* Floating 4-pillar summary card strip */}
-        <div className="ks-container ks-hero-pillars">
-          <div className="ks-pillar-bar">
-            {HERO_PILLARS.map((p, idx) => {
-              const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
-              return (
-                <div key={p.id} className="ks-pillar-item">
-                  <span className={`ks-pillar-icon ${p.tone}`}>
-                    <Icon size={18} />
-                  </span>
-                  <div>
-                    <strong>{pickLang(lang, p.title)}</strong>
-                    <span>{pickLang(lang, p.sub)}</span>
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </div>
       </section>
 
-      {/* ABOUT KSMA */}
+      {/* ABOUT KSMA (Adapts to active State/District/Meghala Showcase) */}
       <section className="ks-section">
         <div className="ks-container ks-about-grid">
           <div className="ks-about-photo">
             <img
-              src="/images/about-warehouse.png"
+              src={HERO_SECTION.aboutImage || "/images/about-warehouse.png"}
               alt={tx(lang, "Responsible Scrap Management & Recycling", "ശാസ്ത്രീയ സ്ക്രാപ്പ് പരിപാലനവും പുനരുപയോഗവും", "பொறுப்பான ஸ்கிராப் மேலாண்மை & மறுசுழற்சி")}
             />
             <div className="ks-about-caption">
               <strong>
                 {tx(lang, "Responsible Scrap Management & Recycling", "ശാസ്ത്രീയ സ്ക്രാപ്പ് പരിപാലനവും പുനരുപയോഗവും", "பொறுப்பான ஸ்கிராப் மேலாண்மை & மறுசுழற்சி")}
               </strong>
-              <span>{tx(lang, "14 Districts Connected", "14 ജില്ലകളുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു", "14 மாவட்டங்கள் இணைக்கப்பட்டுள்ளன")}</span>
+              <span>{getUnitDisplayName(scope, lang)}</span>
             </div>
           </div>
 
           <div className="ks-about-copy">
             <span className="ks-eyebrow">
-              {tx(lang, KSMA_ORG.fullName, KSMA_ORG.fullNameMl, KSMA_ORG.fullNameTa)}
+              {unit.unitBadge}
             </span>
-            <h2 className="ks-h2">{pickLang(lang, ABOUT_KSMA_CONTENT.title)}</h2>
-            {(ABOUT_KSMA_CONTENT.paragraphs[lang] || ABOUT_KSMA_CONTENT.paragraphs.en).map(
-              (para, idx) => (
-                <p key={idx}>{para}</p>
-              )
+            <h2 className="ks-h2">
+              {scope.level === "state"
+                ? pickLang(lang, ABOUT_KSMA_CONTENT.title)
+                : unit.unitTitle}
+            </h2>
+            {unit.aboutLead && (
+              <p style={{ fontWeight: 600, color: "#0d3867" }}>{unit.aboutLead}</p>
             )}
+            {(ABOUT_KSMA_CONTENT.paragraphs[lang] || ABOUT_KSMA_CONTENT.paragraphs.en)
+              .slice(0, unit.aboutLead ? 2 : 3)
+              .map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
 
             <div className="ks-mini-stats">
               <div>
-                <span>{tx(lang, "REGISTRATION NO.", "രജിസ്ട്രേഷൻ നമ്പർ", "பதிவு எண்")}</span>
-                <strong>{KSMA_ORG.regNo}</strong>
+                <span>{tx(lang, "ACTIVE LEVEL", "നിലവിലെ തലം", "செயலில் உள்ள நிலை")}</span>
+                <strong>{getUnitDisplayName(scope, lang)}</strong>
               </div>
               <div>
-                <span>{tx(lang, "ESTABLISHED", "സ്ഥാപിതം", "நிறுவப்பட்டது")}</span>
-                <strong>{KSMA_ORG.established}</strong>
+                <span>{tx(lang, "REGISTRATION NO.", "രജിസ്ട്രേഷൻ നമ്പർ", "பதிவு எண்")}</span>
+                <strong>{KSMA_ORG.regNo}</strong>
               </div>
               <div>
                 <span>{tx(lang, "HEAD OFFICE", "ആസ്ഥാനം", "தலைமை அலுவலகம்")}</span>
@@ -218,17 +265,11 @@ export default function Home({ lang }) {
             <div className="ks-about-actions">
               <Link to="/who-we-are" className="ks-btn ks-btn-primary ks-btn-sm">
                 {pickLang(lang, {
-                  en: "Read more",
+                  en: "Learn More About KSMA",
                   ml: "കൂടുതൽ വായിക്കുക",
                   ta: "மேலும் படிக்க",
-                })}
-              </Link>
-              <Link to="/about-aakrikada" className="ks-btn ks-btn-outline ks-btn-sm">
-                {pickLang(lang, {
-                  en: "About Aakrikada",
-                  ml: "ആക്രിക്കടയെക്കുറിച്ച്",
-                  ta: "அக்ரிகடா பற்றி",
-                })}
+                })}{" "}
+                <ArrowRight size={14} />
               </Link>
             </div>
           </div>
@@ -240,9 +281,7 @@ export default function Home({ lang }) {
         <div className="ks-container">
           <div className="ks-sec-head">
             <div>
-              <span className="ks-eyebrow green">
-                {tx(lang, "Statewide Programmes", "സംസ്ഥാനതല പരിപാടികൾ", "மாநில அளவிலான திட்டங்கள்")}
-              </span>
+              <span className="ks-eyebrow green">{unit.heroEyebrow}</span>
               <h2 className="ks-h2">
                 {pickLang(lang, {
                   en: "Activities and Events",
@@ -251,12 +290,19 @@ export default function Home({ lang }) {
                 })}
               </h2>
               <p className="ks-sub">
-                {tx(
-                  lang,
-                  "Highlighting community clean-up drives, worker safety workshops, and district coordination sessions across Kerala.",
-                  "കേരളത്തിലുടനീളമുള്ള ശുചീകരണ യജ്ഞങ്ങൾ, സുരക്ഷാ ശില്പശാലകൾ, ജില്ലാതല ഏകോപന യോഗങ്ങൾ.",
-                  "கேரளா முழுவதும் சமூக தூய்மை இயக்கங்கள், தொழிலாளர் பாதுகாப்புப் பயிற்சிகள் மற்றும் மாவட்ட ஒருங்கிணைப்பு அமர்வுகள்."
-                )}
+                {scope.level === "state"
+                  ? tx(
+                      lang,
+                      "Highlighting community clean-up drives, worker safety workshops, and district coordination sessions across Kerala.",
+                      "കേരളത്തിലുടനീളമുള്ള ശുചീകരണ യജ്ഞങ്ങൾ, സുരക്ഷാ ശില്പശാലകൾ, ജില്ലാതല ഏകോപന യോഗങ്ങൾ.",
+                      "கேரளா முழுவதும் சமூக தூய்மை இயக்கங்கள், தொழிலாளர் பாதுகாப்புப் பயிற்சிகள் மற்றும் மாவட்ட ஒருங்கிணைப்பு அமர்வுகள்."
+                    )
+                  : tx(
+                      lang,
+                      `Local clean-up drives, licensing workshops, and member coordination meetings hosted in ${getUnitDisplayName(scope, lang)}.`,
+                      `${getUnitDisplayName(scope, lang)} തലത്തിൽ നടക്കുന്ന ശുചീകരണ യജ്ഞങ്ങളും സുരക്ഷാ ശില്പശാലകളും അംഗങ്ങളുടെ യോഗങ്ങളും.`,
+                      `${getUnitDisplayName(scope, lang)} அளவில் நடைபெறும் தூய்மை இயக்கங்கள், பாதுகாப்புப் பயிற்சிகள் மற்றும் உறுப்பினர் சந்திப்புகள்.`
+                    )}
               </p>
             </div>
             <Link to="/activities" className="ks-btn ks-btn-primary ks-btn-sm">
@@ -270,7 +316,7 @@ export default function Home({ lang }) {
           </div>
 
           <div className="ks-cards-3">
-            {HOME_ACTIVITIES.map((act) => (
+            {unit.activities.map((act) => (
               <article key={act.id} className="ks-event-card">
                 <div className="ks-event-media">
                   <img src={act.image} alt={pickLang(lang, act.title)} />
@@ -306,20 +352,18 @@ export default function Home({ lang }) {
         <div className="ks-container">
           <div className="ks-sec-head">
             <div>
-              <span className="ks-eyebrow">{tx(lang, "State Office Bearers", "സംസ്ഥാന ഭാരവാഹികൾ", "மாநில நிர்வாகிகள்")}</span>
+              <span className="ks-eyebrow">{unit.unitBadge}</span>
               <h2 className="ks-h2">
-                {pickLang(lang, {
-                  en: "Our committee",
-                  ml: "ഞങ്ങളുടെ കമ്മിറ്റി",
-                  ta: "எங்கள் குழு",
-                })}
+                {scope.level === "state"
+                  ? pickLang(lang, { en: "Our committee", ml: "ഞങ്ങളുടെ കമ്മിറ്റി", ta: "எங்கள் குழு" })
+                  : unit.unitTitle}
               </h2>
               <p className="ks-sub">
                 {tx(
                   lang,
-                  "Meet the elected state committee office bearers guiding KSMA policy, district chapters, and merchant welfare initiatives.",
-                  "KSMA നയങ്ങൾ, ജില്ലാ യൂണിറ്റുകൾ, വ്യാപാരി ക്ഷേമ പദ്ധതികൾ എന്നിവയ്ക്ക് നേതൃത്വം നൽകുന്ന ഭാരവാഹികൾ.",
-                  "KSMA கொள்கைகள், மாவட்டப் பிரிவுகள் மற்றும் வணிகர் நலத் திட்டங்களை வழிநடத்தும் தேர்ந்தெடுக்கப்பட்ட மாநில நிர்வாகிகள்."
+                  "Meet elected committee office bearers and coordinators guiding policy, unit chapters, and merchant welfare.",
+                  "നയരൂപീകരണത്തിനും യൂണിറ്റ് പ്രവർത്തനങ്ങൾക്കും വ്യാപാരി ക്ഷേമത്തിനും നേതൃത്വം നൽകുന്ന ഭാരവാഹികൾ.",
+                  "கொள்கைகள், பிரிவு செயல்பாடுகள் மற்றும் வணிகர் நலனை வழிநடத்தும் தேர்ந்தெடுக்கப்பட்ட நிர்வாகிகள்."
                 )}
               </p>
             </div>
@@ -333,18 +377,91 @@ export default function Home({ lang }) {
             </Link>
           </div>
 
-          <div className="ks-pills">
-            {MEMBER_TABS.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                className={`ks-pill${memberTab === tab.key ? " active" : ""}`}
-                onClick={() => setMemberTab(tab.key)}
-              >
-                {pickLang(lang, tab)}
-              </button>
-            ))}
-          </div>
+          {scope.level !== "state" && (
+            <div className="ks-pills">
+              {visibleMemberTabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={`ks-pill${memberTab === tab.key ? " active" : ""}`}
+                  onClick={() => setMemberTab(tab.key)}
+                >
+                  {pickLang(lang, tab)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {memberTab === "Active Unit Leadership" && scope.level !== "state" && (
+            <>
+              <div className="ks-committee-5">
+                {unit.bearers.map((m) => (
+                  <article
+                    key={m.id}
+                    className="ks-member-card"
+                    style={{ cursor: "pointer" }}
+                    onClick={() => setSelectedOfficer(m)}
+                  >
+                    <div className="ks-member-photo">
+                      {m.image ? (
+                        <img src={m.image} alt={m.name} />
+                      ) : (
+                        <div className="ks-member-initials" aria-hidden="true">
+                          {m.initials}
+                        </div>
+                      )}
+                      <span className="ks-member-badge">{m.badge}</span>
+                    </div>
+                    <div className="ks-member-info">
+                      <strong>{lang === "ml" && m.nameMl ? m.nameMl : m.name}</strong>
+                      <span>
+                        {lang === "ml" ? m.roleMl : lang === "ta" ? m.roleTa : m.role}
+                      </span>
+                      <div className="ks-member-foot">
+                        <span>
+                          <MapPin size={12} /> {m.location}
+                        </span>
+                        {m.phone && (
+                          <a
+                            href={`tel:+91${m.phone.replace(/\s/g, "")}`}
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label={`Call ${m.name}`}
+                          >
+                            <Phone size={12} />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {scope.level === "district" && (
+                <div style={{ marginTop: 22 }}>
+                  <p style={{ fontSize: 13, fontWeight: 700, color: "#0d3867", marginBottom: 10 }}>
+                    {tx(
+                      lang,
+                      `Meghala Chapters under ${distName(lang, scope.district)} (Click any Meghala to switch showcase):`,
+                      `${distName(lang, scope.district)} ജില്ലയിലെ മേഖലാ യൂണിറ്റുകൾ (ക്ലിക്ക് ചെയ്ത് തിരഞ്ഞെടുക്കാം):`,
+                      `${distName(lang, scope.district)} மாவட்ட மேகலா பிரிவுகள் (மாற்ற கிளிக் செய்யவும்):`
+                    )}
+                  </p>
+                  <div className="ks-pills" style={{ marginBottom: 0 }}>
+                    {(PORTAL_AREAS[scope.district] || []).map((area) => (
+                      <button
+                        key={area}
+                        type="button"
+                        className="ks-pill"
+                        onClick={() => setMeghala(area, scope.district)}
+                      >
+                        <Building2 size={12} /> {area}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
 
           {memberTab === "State office bearers" && (
             <div className="ks-committee-5">
@@ -389,91 +506,6 @@ export default function Home({ lang }) {
               ))}
             </div>
           )}
-
-          {memberTab === "State steering committee" && (
-            <div className="ks-roster-4">
-              {STEERING_MEMBERS.map((m, idx) => (
-                <div key={idx} className="ks-roster-item">
-                  {m.image ? (
-                    <img src={m.image} alt={m.name} />
-                  ) : (
-                    <span className="ks-avatar-ph">
-                      {m.initials || <Users size={14} />}
-                    </span>
-                  )}
-                  <div>
-                    <strong>
-                      {lang === "ml" && m.nameMl
-                        ? m.nameMl
-                        : lang === "ta" && m.nameTa
-                        ? m.nameTa
-                        : m.name}
-                    </strong>
-                    <small>
-                      {lang === "ml" ? m.roleMl : lang === "ta" ? m.roleTa : m.role}
-                    </small>
-                    {m.phone && <span>{m.phone}</span>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {memberTab === "State executive committee" && (
-            <div className="ks-roster-4">
-              {EXECUTIVE_MEMBERS.map((m) => (
-                <div key={m.id} className="ks-roster-item">
-                  <span className="ks-avatar-ph">
-                    <Users size={14} />
-                  </span>
-                  <div>
-                    <strong>
-                      {lang === "ml" ? m.nameMl : lang === "ta" ? m.nameTa : m.name}
-                    </strong>
-                    <small>
-                      {lang === "ml" ? m.roleMl : lang === "ta" ? m.roleTa : m.role}
-                    </small>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {memberTab === "District committee" && (
-            <div className="ks-roster-4">
-              {KERALA_DISTRICTS.map((dist) => (
-                <div key={dist} className="ks-roster-item">
-                  <span className="ks-avatar-ph">{dist.slice(0, 2).toUpperCase()}</span>
-                  <div>
-                    <strong>
-                      {tx(lang, `KSMA ${dist} Unit`, `KSMA ${distName(lang, dist)} യൂണിറ്റ്`, `KSMA ${distName(lang, dist)} பிரிவு`)}
-                    </strong>
-                    <small>{tx(lang, "District Committee Active", "ജില്ലാ കമ്മിറ്റി സജീവം", "மாவட்ட குழு செயலில்")}</small>
-                    <span>
-                      {(PORTAL_AREAS[dist] || []).length}{" "}
-                      {tx(lang, "Meghala Chapters", "മേഖലാ യൂണിറ്റുകൾ", "மேகலா பிரிவுகள்")}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {memberTab === "Meghala committee" && (
-            <div className="ks-roster-4">
-              {Object.entries(PORTAL_AREAS).map(([dist, units]) => (
-                <div key={dist} className="ks-roster-item">
-                  <span className="ks-avatar-ph">{dist.slice(0, 2).toUpperCase()}</span>
-                  <div>
-                    <strong>
-                      {distName(lang, dist)} {tx(lang, "Meghalas", "മേഖലകൾ", "மேகலாக்கள்")} ({units.length})
-                    </strong>
-                    <small>{units.join(" · ")}</small>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </section>
 
@@ -482,6 +514,7 @@ export default function Home({ lang }) {
         <div className="ks-container">
           <div className="ks-sec-head">
             <div>
+              <span className="ks-eyebrow">{unit.heroEyebrow}</span>
               <h2 className="ks-h2">
                 {pickLang(lang, {
                   en: "Notices",
@@ -492,9 +525,9 @@ export default function Home({ lang }) {
               <p className="ks-sub">
                 {tx(
                   lang,
-                  "Announcements, statutory circulars, and updates for members and district units.",
-                  "അംഗങ്ങൾക്കും ജില്ലാ യൂണിറ്റുകൾക്കുമുള്ള അറിയിപ്പുകളും ഔദ്യോഗിക സർക്കുലറുകളും.",
-                  "உறுப்பினர்கள் மற்றும் மாவட்டப் பிரிவுகளுக்கான அறிவிப்புகள் மற்றும் சுற்றறிக்கைகள்."
+                  "Announcements, statutory circulars, and updates tailored to your active showcase unit.",
+                  "തിരഞ്ഞെടുത്ത യൂണിറ്റിനും സംസ്ഥാനത്തിനുമുള്ള അറിയിപ്പുകളും ഔദ്യോഗിക സർക്കുലറുകളും.",
+                  "தேர்ந்தெடுக்கப்பட்ட பிரிவு மற்றும் மாநிலத்திற்கான அறிவிப்புகள் மற்றும் சுற்றறிக்கைகள்."
                 )}
               </p>
             </div>
@@ -561,42 +594,6 @@ export default function Home({ lang }) {
               </article>
             ))}
           </div>
-
-          <div className="ks-alert-bar">
-            <div className="ks-alert-bar-left">
-              <span className="ks-alert-icon">
-                <Bell size={17} />
-              </span>
-              <div>
-                <strong>
-                  {tx(
-                    lang,
-                    "Need official circulars or district chapter updates?",
-                    "ഔദ്യോഗിക സർക്കുലറുകളോ ജില്ലാ യൂണിറ്റ് വിവരങ്ങളോ ആവശ്യമുണ്ടോ?",
-                    "அதிகாரப்பூர்வ சுற்றறிக்கைகள் அல்லது மாவட்டப் பிரிவு தகவல்கள் வேண்டுமா?"
-                  )}
-                </strong>
-                <span>
-                  {tx(
-                    lang,
-                    "Get State Committee notices and regulatory circulars on WhatsApp.",
-                    "സംസ്ഥാന കമ്മിറ്റി അറിയിപ്പുകളും സർക്കുലറുകളും വാട്സാപ്പിൽ നേടുക.",
-                    "மாநில குழு அறிவிப்புகள் மற்றும் சுற்றறிக்கைகளை வாட்ஸ்அப்பில் பெறுங்கள்."
-                  )}
-                </span>
-              </div>
-            </div>
-            <a
-              href={`https://wa.me/${KSMA_ORG.whatsapp}?text=${encodeURIComponent(
-                "Hi KSMA Secretariat, please subscribe me to official KSMA Circulars & Notice alerts."
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-              className="ks-btn ks-btn-primary ks-btn-sm"
-            >
-              {tx(lang, "Subscribe to WhatsApp Alerts", "വാട്സാപ്പ് അറിയിപ്പുകൾ നേടുക", "வாட்ஸ்அப் அறிவிப்புகளில் சேரவும்")}
-            </a>
-          </div>
         </div>
       </section>
 
@@ -637,28 +634,14 @@ export default function Home({ lang }) {
         </div>
       </section>
 
-      {/* BECOME PART OF KSMA + SATISFIED CLIENTS */}
+      {/* BECOME PART OF KSMA */}
       <section className="ks-section ks-section-soft">
         <div className="ks-container">
-          <div className="ks-dark-banner" style={{ marginBottom: 44 }}>
+          <div className="ks-dark-banner">
             <div className="ks-dark-banner-copy">
-              <span className="ks-banner-pill">
-                {tx(lang, "KSMA KERALA MEMBERSHIP", "KSMA കേരള അംഗത്വം", "KSMA கேரளா உறுப்பினர் சேர்க்கை")}
-              </span>
-              <h2>
-                {pickLang(lang, {
-                  en: "Become part of KSMA",
-                  ml: "KSMA യുടെ ഭാഗമാകൂ",
-                  ta: "KSMA-வின் ஒரு பகுதியாகுங்கள்",
-                })}
-              </h2>
-              <p>
-                {pickLang(lang, {
-                  en: "Join KSMA, track your application, get your digital membership card, pay and renew online, and read notices from your committee.",
-                  ml: "KSMA-യിൽ ചേരുക, അപേക്ഷയുടെ നില അറിയുക, ഡിജിറ്റൽ അംഗത്വ കാർഡ് നേടുക, ഓൺലൈനായി പണമടച്ച് പുതുക്കുക, കമ്മിറ്റിയുടെ അറിയിപ്പുകൾ വായിക്കുക.",
-                  ta: "KSMA-இல் சேருங்கள், விண்ணப்ப நிலையைக் கண்காணியுங்கள், டிஜிட்டல் உறுப்பினர் அட்டையைப் பெறுங்கள், ஆன்லைனில் கட்டணம் செலுத்திப் புதுப்பியுங்கள், குழு அறிவிப்புகளைப் படியுங்கள்.",
-                })}
-              </p>
+              <span className="ks-banner-pill">{unit.unitBadge}</span>
+              <h2>{pickLang(lang, HERO_SECTION.joinBannerTitle)}</h2>
+              <p>{pickLang(lang, HERO_SECTION.joinBannerBody)}</p>
             </div>
             <div className="ks-dark-banner-actions">
               <Link to="/register" className="ks-btn ks-btn-white">
@@ -671,44 +654,6 @@ export default function Home({ lang }) {
               </Link>
             </div>
           </div>
-
-          <div className="ks-sec-head">
-            <div>
-              <span className="ks-eyebrow green">
-                {tx(lang, "Aakrikada Client Voices", "ആക്രിക്കട ഉപഭോക്തൃ അനുഭവങ്ങൾ", "அக்ரிகடா வாடிக்கையாளர் கருத்துகள்")}
-              </span>
-              <h2 className="ks-h2">
-                {pickLang(lang, {
-                  en: "Meet our satisfied clients",
-                  ml: "ഞങ്ങളുടെ സംതൃപ്തരായ ഉപഭോക്താക്കളെ കണ്ടുമുട്ടുക",
-                  ta: "எங்கள் திருப்திகரமான வாடிக்கையாளர்களை சந்திக்கவும்",
-                })}
-              </h2>
-            </div>
-            <Link to="/about-aakrikada" className="ks-text-link">
-              {pickLang(lang, {
-                en: "About Aakrikada",
-                ml: "ആക്രിക്കടയെക്കുറിച്ച്",
-                ta: "அக்ரிகடா பற்றி",
-              })}{" "}
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-
-          <div className="ks-quotes-2">
-            {CLIENT_TESTIMONIALS.map((item) => (
-              <blockquote key={item.id} className="ks-quote-card">
-                <span className="ks-quote-icon">
-                  <MessageSquareQuote size={20} />
-                </span>
-                <p>“{pickLang(lang, item.quote)}”</p>
-                <footer>
-                  <CheckCircle2 size={14} color="#158049" />
-                  <strong>{pickLang(lang, item.name)}</strong>
-                </footer>
-              </blockquote>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -716,19 +661,14 @@ export default function Home({ lang }) {
       <section className="ks-section">
         <div className="ks-container ks-grievance-grid">
           <div className="ks-grievance-info">
-            <h2 className="ks-h2">
-              {pickLang(lang, {
-                en: "We Are Here to Protect and Guide Every Scrap Merchant in Kerala",
-                ml: "കേരളത്തിലെ ഓരോ ആക്രി വ്യാപാരിയെയും സംരക്ഷിക്കാനും വഴികാട്ടാനും ഞങ്ങളുണ്ട്",
-                ta: "கேரளாவில் உள்ள ஒவ்வொரு பழைய பொருட்கள் வியாபாரியையும் பாதுகாக்கவும் வழிகாட்டவும் நாங்கள் உள்ளோம்",
-              })}
-            </h2>
+            <span className="ks-eyebrow">{unit.heroEyebrow}</span>
+            <h2 className="ks-h2">{pickLang(lang, HERO_SECTION.grievanceHeading)}</h2>
             <p className="ks-sub">
               {tx(
                 lang,
-                "Reach out to our State Secretariat or nearest District Coordinator for membership support, KSPCB guidance, welfare fund assistance, or legal help.",
-                "അംഗത്വ സഹായം, KSPCB മാർഗ്ഗനിർദ്ദേശം, ക്ഷേമനിധി സഹായം, നിയമ സഹായം എന്നിവയ്ക്കായി സംസ്ഥാന സെക്രട്ടേറിയറ്റുമായോ ജില്ലാ കോഓർഡിനേറ്ററുമായോ ബന്ധപ്പെടുക.",
-                "உறுப்பினர் உதவி, KSPCB வழிகாட்டுதல், நல நிதி உதவி அல்லது சட்ட உதவிக்காக எங்கள் மாநில செயலகம் அல்லது மாவட்ட ஒருங்கிணைப்பாளரைத் தொடர்பு கொள்ளவும்."
+                `Reach out to ${unit.officeTitle} for membership support, KSPCB guidance, welfare fund assistance, or legal help.`,
+                `അംഗത്വ സഹായം, KSPCB മാർഗ്ഗനിർദ്ദേശം, ക്ഷേമനിധി, നിയമ സഹായം എന്നിവയ്ക്കായി ${unit.officeTitle}-മായി ബന്ധപ്പെടുക.`,
+                `உறுப்பினர் உதவி, KSPCB வழிகாட்டுதல் மற்றும் சட்ட உதவிக்காக ${unit.officeTitle} உடன் தொடர்பு கொள்ளவும்.`
               )}
             </p>
 
@@ -738,30 +678,10 @@ export default function Home({ lang }) {
                   <Phone size={18} />
                 </span>
                 <div>
-                  <small>{tx(lang, "STATE HELPLINE & AAKRI KADA CARE", "സംസ്ഥാന ഹെൽപ്പ്‌ലൈൻ & ആക്രിക്കട കെയർ", "மாநில உதவி எண் & அக்ரிகடா சேவை")}</small>
+                  <small>{tx(lang, "HELPLINE & UNIT DESK", "ഹെൽപ്പ്‌ലൈൻ & യൂണിറ്റ് ഡെസ്ക്", "உதவி எண் & பிரிவு மையம்")}</small>
                   <strong>
-                    {KSMA_ORG.helpline} / {KSMA_ORG.secondaryPhone}
+                    {KSMA_ORG.helpline} · {unit.officeTitle}
                   </strong>
-                </div>
-              </div>
-
-              <div className="ks-info-card">
-                <span className="ks-info-icon">
-                  <Mail size={18} />
-                </span>
-                <div>
-                  <small>{tx(lang, "OFFICIAL SECRETARIAT EMAIL", "ഔദ്യോഗിക സെക്രട്ടേറിയറ്റ് ഇമെയിൽ", "அதிகாரப்பூர்வ செயலக மின்னஞ்சல்")}</small>
-                  <strong>{KSMA_ORG.email}</strong>
-                </div>
-              </div>
-
-              <div className="ks-info-card">
-                <span className="ks-info-icon">
-                  <Building2 size={18} />
-                </span>
-                <div>
-                  <small>{tx(lang, "HEAD OFFICE (ALUVA, ERNAKULAM)", "സംസ്ഥാന ആസ്ഥാനം (ആലുവ, എറണാകുളം)", "தலைமை அலுவலகம் (ஆலுவா, எர்ணாகுளம்)")}</small>
-                  <strong>{tx(lang, KSMA_ORG.officeAddress, KSMA_ORG.officeAddressMl, KSMA_ORG.officeAddressTa)}</strong>
                 </div>
               </div>
             </div>
@@ -769,9 +689,9 @@ export default function Home({ lang }) {
             <Link to="/contact" className="ks-green-link">
               {tx(
                 lang,
-                "Find All District Offices & Contacts on Map",
-                "എല്ലാ ജില്ലാ ഓഫീസുകളും ഫോൺ നമ്പറുകളും മാപ്പിൽ കാണുക",
-                "அனைத்து மாவட்ட அலுவலகங்கள் & தொடர்புகளை வரைபடத்தில் காண்க"
+                "Open Full Unit Contact Desk & Map",
+                "യൂണിറ്റ് കോൺടാക്റ്റ് ഡെസ്കും മാപ്പും തുറക്കുക",
+                "பிரிவு தொடர்பு மையம் & வரைபடத்தைத் திறக்க"
               )}{" "}
               <ArrowRight size={14} />
             </Link>
@@ -782,9 +702,9 @@ export default function Home({ lang }) {
             <p>
               {tx(
                 lang,
-                "Submit your query — routed directly to your District & State Desk.",
-                "നിങ്ങളുടെ സംശയമോ പരാതിയോ സമർപ്പിക്കുക — ജില്ലാ, സംസ്ഥാന ഡെസ്കിലേക്ക് നേരിട്ട് എത്തും.",
-                "உங்கள் கேள்வியைச் சமர்ப்பிக்கவும் — உங்கள் மாவட்ட & மாநில பிரிவுக்கு நேரடியாக அனுப்பப்படும்."
+                "Submit your query — routed directly to your Meghala, District & State Desk.",
+                "നിങ്ങളുടെ സംശയമോ പരാതിയോ സമർപ്പിക്കുക — മേഖലാ, ജില്ലാ, സംസ്ഥാന ഡെസ്കിലേക്ക് നേരിട്ട് എത്തും.",
+                "உங்கள் கேள்வியைச் சமர்ப்பிக்கவும் — உங்கள் மேகலா, மாவட்ட & மாநில பிரிவுக்கு நேரடியாக அனுப்பப்படும்."
               )}
             </p>
 
@@ -810,6 +730,7 @@ export default function Home({ lang }) {
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
+                {grievanceError && <p className="ks-form-error" role="alert">{grievanceError}</p>}
                 <div className="ks-field">
                   <label>{tx(lang, "Full Name *", "മുഴുവൻ പേര് *", "முழுப் பெயர் *")}</label>
                   <input
@@ -896,7 +817,7 @@ export default function Home({ lang }) {
           <div className="ks-modal" style={{ maxWidth: 400 }} onClick={(e) => e.stopPropagation()}>
             <div className="ks-modal-head">
               <div>
-                <span className="ks-eyebrow">{tx(lang, selectedOfficer.badge, "സംസ്ഥാനം", "மாநிலம்")}</span>
+                <span className="ks-eyebrow">{selectedOfficer.badge || unit.unitBadge}</span>
                 <h3 style={{ fontSize: 19, fontWeight: 800, color: "#0a2542" }}>
                   {lang === "ml" && selectedOfficer.nameMl
                     ? selectedOfficer.nameMl
@@ -919,7 +840,7 @@ export default function Home({ lang }) {
                 <X size={18} />
               </button>
             </div>
-            <div style={{ borderRadius: 12, overflow: "hidden", height: 280, marginBottom: 16 }}>
+            <div style={{ borderRadius: 12, overflow: "hidden", height: 260, marginBottom: 16 }}>
               {selectedOfficer.image ? (
                 <img
                   src={selectedOfficer.image}
