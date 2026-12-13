@@ -180,7 +180,12 @@ export function PortalProvider({ children }) {
 
   const mapNotice = (n) => ({ ...n, dist: n.district || "", tags: [n.category, "Official", n.level], metaLeft: [n.district, n.meghala, String(n.created_at || "").slice(0, 10)].filter(Boolean).join(" • "), fullText: n.summary, accent: n.is_important ? "amber" : n.level === "meghala" ? "green" : "blue", action: "View" });
   const loadNotices = async () => { const d = await api("/api/notices"); setNotices(d.notices || []); };
-  const loadChapters = async () => { const d = await api("/api/chapters"); syncAreas(d.chapters || []); setChapters(d.chapters || []); };
+  const loadChapters = async () => {
+    // Only replace the built-in lists when the backend really answered with chapters (a static preview such as Vercel has no /api).
+    const d = await api("/api/chapters");
+    const list = Array.isArray(d.chapters) ? d.chapters : [];
+    if (list.length) { syncAreas(list); setChapters(list); }
+  };
   const loadPayments = async () => { try { const d = await api("/api/payments"); setPayments(d.payments || []); } catch (e) { fail(e); } };
   const refreshUser = async () => { const { user } = await api("/api/auth/me"); const mapped = toUser(user); setCurrentUser(mapped); return mapped; };
 

@@ -166,6 +166,15 @@ export default function Home({ lang }) {
 
         <div className="ks-container ks-hero-inner">
           <div className="ks-hero-copy">
+            <div className="ks-hero-logos">
+              <span className="ks-hero-logo-card">
+                <img src={KSMA_ORG.ksmaLogo || "/images/ksma-logo.png"} alt="KSMA - Kerala Scrap Merchants Association" />
+              </span>
+              <span className="ks-hero-logo-card wide">
+                <img src={KSMA_ORG.aakriLogo || "/images/aakri-kada-logo.png"} alt="Aakri Kada - Recycle for a Better Planet" />
+              </span>
+            </div>
+
             <div className="ks-hero-unit-pill">
               <span className="ks-unit-dot" />
               {unit.heroEyebrow}

@@ -513,3 +513,18 @@
     display: none;
   }
 }
+
+/* ---- v6: stronger logos, icon-only help button, roomier brand bar ---- */
+.ks-brandbar-in { padding: 10px 0; }
+.ks-brand-logo .ks-crest-img { filter: drop-shadow(0 3px 8px rgba(10, 37, 66, 0.22)); }
+.ks-brand-title strong { font-size: 24px; }
+.ks-help-pill.ks-help-icon { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+.ks-aakri-top-link { padding: 5px 10px; background: #ffffff; border: 1.5px solid #cfe3d6; box-shadow: 0 4px 14px rgba(10, 37, 66, 0.12); }
+.ks-aakri-img { height: 40px; width: auto; }
+@media (max-width: 560px) {
+  .ks-brand-logo img { width: 48px !important; height: 48px !important; }
+  .ks-brand-title strong { font-size: 19px; }
+  .ks-help-pill.ks-help-icon { width: 36px; height: 36px; padding: 0; }
+  .ks-aakri-top-link { padding: 3px 7px; }
+  .ks-aakri-img { height: 32px; }
+}

@@ -3,7 +3,6 @@ import { NavLink, Link } from "react-router-dom";
 import {
   Building2,
   HelpCircle,
-  Layers,
   Lock,
   MapPin,
   Menu,
@@ -89,7 +88,7 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
       <div className="ks-brandbar">
         <div className="ks-container ks-brandbar-in">
           <Link to="/" className="ks-brand-logo" onClick={() => setMobileOpen(false)}>
-            <KsmaCrest size={42} />
+            <KsmaCrest size={54} />
             <div>
               <div className="ks-brand-title">
                 <strong>KSMA</strong>
@@ -113,12 +112,11 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
           <div className="ks-brandbar-right">
             <button
               type="button"
-              className="ks-help-pill"
+              className="ks-help-pill ks-help-icon"
               onClick={onOpenHelp}
               aria-label={tx(lang, "How It Works / Help", "സഹായം / ഉപയോഗരീതി", "உதவி / வழிமுறை")}
             >
-              <HelpCircle size={15} />
-              <span>{tx(lang, "How It Works", "സഹായം", "உதவி")}</span>
+              <HelpCircle size={20} />
             </button>
 
             <Link
@@ -199,13 +197,6 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
       <div className="ks-scope-bar">
         <div className="ks-container ks-scope-bar-in">
           <div className="ks-scope-modes" role="group" aria-label={tx(lang, "Unit showcase level", "തലം തിരഞ്ഞെടുക്കുക", "பிரிவு நிலை")}>
-            <span className="ks-scope-label">
-              <Layers size={13} />
-              <span className="ks-hide-xs">
-                {tx(lang, "Mode:", "തലം:", "நிலை:")}
-              </span>
-            </span>
-
             <button
               type="button"
               className={`ks-mode-btn${scope.level === "state" ? " active" : ""}`}
