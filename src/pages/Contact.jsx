@@ -136,11 +136,20 @@ export default function Contact({ lang = "en" }) {
                   <span className="ks-tag ks-tag-blue">{getUnitDisplayName(scope, lang)}</span>
                 </div>
                 <h3>{unit.officeTitle}</h3>
+                {unit.primaryLeader && (
+                  <p style={{ fontWeight: 700, color: "#0d3867" }}>
+                    <Users size={13} />{" "}
+                    {lang === "ml" && unit.primaryLeader.nameMl
+                      ? unit.primaryLeader.nameMl
+                      : unit.primaryLeader.name}{" "}
+                    ({lang === "ml" ? unit.primaryLeader.roleMl : lang === "ta" ? unit.primaryLeader.roleTa : unit.primaryLeader.role})
+                  </p>
+                )}
                 <p>
                   <MapPin size={13} /> {unit.officeAddress}
                 </p>
                 <p>
-                  <Phone size={13} /> {KSMA_ORG.grievancePhone} (
+                  <Phone size={13} /> {unit.primaryLeader?.phone || KSMA_ORG.grievancePhone} (
                   {tx(lang, "Official Helpline", "ഔദ്യോഗിക ഹെൽപ്പ്‌ലൈൻ", "அதிகாரப்பூர்வ உதவி எண்")})
                 </p>
                 <p>

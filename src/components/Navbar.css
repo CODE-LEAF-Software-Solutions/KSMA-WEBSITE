@@ -514,55 +514,199 @@
   }
 }
 
-/* ---- v6: stronger logos, icon-only help button, roomier brand bar ---- */
-.ks-brandbar-in { padding: 10px 0; }
-.ks-brand-logo .ks-crest-img { filter: drop-shadow(0 3px 8px rgba(10, 37, 66, 0.22)); }
-.ks-brand-title strong { font-size: 24px; }
-.ks-help-pill.ks-help-icon { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
-.ks-aakri-top-link { padding: 5px 10px; background: #ffffff; border: 1.5px solid #cfe3d6; box-shadow: 0 4px 14px rgba(10, 37, 66, 0.12); }
-.ks-aakri-img { height: 40px; width: auto; }
-@media (max-width: 560px) {
-  .ks-brand-logo img { width: 48px !important; height: 48px !important; }
-  .ks-brand-title strong { font-size: 19px; }
-  .ks-help-pill.ks-help-icon { width: 36px; height: 36px; padding: 0; }
-  .ks-aakri-top-link { padding: 3px 7px; }
-  .ks-aakri-img { height: 32px; }
+/* ---- Clean responsive navbar (Aakrikada removed; single language control; zero overlap on all viewports) ---- */
+.ks-brandbar-in {
+  padding: 9px 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ks-brand-logo {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.ks-brand-logo > :first-child {
+  flex-shrink: 0;
+}
+.ks-brand-copy {
+  min-width: 0;
+}
+.ks-brand-logo .ks-crest-img {
+  filter: drop-shadow(0 3px 8px rgba(10, 37, 66, 0.2));
+}
+.ks-brand-title {
+  max-width: 100%;
+}
+.ks-brand-title strong {
+  font-size: 24px;
+}
+.ks-brand-title span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ks-brandbar-right {
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.ks-help-pill.ks-help-icon {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ks-helpline-link {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--navy-900);
+  padding: 7px 12px;
+  border-radius: 99px;
+  background: #eef3fa;
+  border: 1px solid #d3deec;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (min-width: 1100px) {
+  .ks-helpline-link {
+    display: inline-flex;
+  }
+}
+.ks-lang-toggle {
+  border-left: 0;
+  gap: 2px;
+  border-radius: 99px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+.ks-lang-brand {
+  display: inline-flex;
+  background: #eef3fa;
+  border: 1px solid #d3deec;
+}
+.ks-lang-brand button {
+  color: var(--navy-900);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 99px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ks-lang-brand button:hover {
+  background: #dfe9f6;
+  color: var(--navy-900);
+}
+.ks-lang-brand button.active {
+  background: var(--navy-900);
+  color: #ffffff;
+  text-decoration: none;
 }
 
-/* ---- v7: no top utility bar; language switcher lives in the main navigation ---- */
-.ks-lang-toggle { border-left: 0; padding-left: 0; gap: 2px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 99px; padding: 3px; }
-.ks-lang-toggle button { color: rgba(255, 255, 255, 0.85); font-size: 12px; padding: 5px 11px; border-radius: 99px; text-decoration: none; }
-.ks-lang-toggle button:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
-.ks-lang-toggle button.active { background: #ffffff; color: var(--navy-900); text-decoration: none; }
-.ks-lang-toggle span { display: none; }
-.ks-lang-brand { display: none; background: #eef3fa; border-color: #d3deec; }
-.ks-lang-brand button { color: var(--navy-900); }
-.ks-lang-brand button:hover { background: #dfe9f6; color: var(--navy-900); }
-.ks-lang-brand button.active { background: var(--navy-900); color: #ffffff; }
-.ks-helpline-link { display: none; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--navy-900); padding: 7px 12px; border-radius: 99px; background: #eef3fa; border: 1px solid #d3deec; white-space: nowrap; }
-@media (min-width: 1200px) { .ks-helpline-link { display: inline-flex; } }
-@media (max-width: 1024px) { .ks-lang-nav { display: none; } .ks-lang-brand { display: inline-flex; } }
-@media (max-width: 560px) { .ks-lang-brand button { padding: 4px 7px; font-size: 11px; } }
+.ks-navbar-in {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block: 3px;
+}
+.ks-nav-links {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.ks-nav-actions {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.ks-scope-pickers,
+.ks-scope-summary {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.ks-scope-selects {
+  min-width: 0;
+  max-width: 100%;
+}
+.ks-scope-selects select {
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
 
-/* ---- v8: tidy phone header (language bar gets its own row; brand never gets squeezed) ---- */
+@media (max-width: 1180px) and (min-width: 1025px) {
+  .ks-nav-links a {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .ks-nav-login,
+  .ks-nav-cta {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+}
+
 @media (max-width: 1024px) {
-  .ks-brandbar-in { flex-wrap: wrap; row-gap: 8px; }
-  .ks-brand-logo { flex: 1 1 0; min-width: 0; }
-  .ks-brand-logo > :first-child { flex-shrink: 0; }
-  .ks-lang-brand { order: 3; flex: 1 0 100%; display: flex; justify-content: stretch; border-radius: 12px; }
-  .ks-lang-brand button { flex: 1; text-align: center; padding: 7px 8px; font-size: 13px; border-radius: 9px; }
-}
-@media (max-width: 560px) {
-  .ks-brand-logo img { width: 44px !important; height: 44px !important; flex-shrink: 0; }
-  .ks-brand-title { gap: 4px; row-gap: 3px; }
-  .ks-brand-title strong { font-size: 20px; line-height: 1.1; }
-  .ks-brand-title span { font-size: 9.5px; padding: 2px 6px; white-space: nowrap; }
-  .ks-brandbar-right { gap: 6px; }
+  .ks-brandbar-in {
+    padding: 7px 0;
+    gap: 8px;
+  }
+  .ks-brand-logo {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .ks-brand-logo img {
+    width: 44px !important;
+    height: 44px !important;
+    flex-shrink: 0;
+  }
+  .ks-brand-title strong {
+    font-size: 20px;
+    line-height: 1.1;
+  }
+  .ks-nav-actions {
+    margin-left: 0;
+  }
 }
 
-/* ---- v9: compact language pill on phones (keeps the logo bar short) ---- */
-@media (max-width: 1024px) {
-  .ks-brandbar-in { padding: 4px 0; row-gap: 4px; }
-  .ks-lang-brand { order: 3; flex: 0 0 auto; margin-left: auto; display: inline-flex; padding: 2px; border-radius: 99px; }
-  .ks-lang-brand button { flex: none; padding: 3px 10px; font-size: 11.5px; border-radius: 99px; }
+@media (max-width: 640px) {
+  .ks-brandbar-in {
+    padding: 6px 0;
+    row-gap: 6px;
+  }
+  .ks-brand-logo {
+    flex: 1 1 160px;
+  }
+  .ks-brandbar-right {
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+  .ks-help-pill.ks-help-icon,
+  .ks-mobile-toggle {
+    width: 34px;
+    height: 34px;
+  }
+  .ks-lang-brand {
+    padding: 2px;
+  }
+  .ks-lang-brand button {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 460px) {
+  .ks-brandbar-right {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    border-top: 1px solid var(--line-soft);
+    padding-top: 6px;
+  }
+  .ks-lang-brand {
+    order: -1;
+  }
 }

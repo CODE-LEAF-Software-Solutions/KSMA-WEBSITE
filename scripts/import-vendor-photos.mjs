@@ -12,6 +12,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { getPlatformProxy } from "wrangler";
+import { parseCsv } from "../shared/roster.js";
 
 const args = process.argv.slice(2);
 const hasFlag = (f) => args.includes(f);
@@ -86,7 +87,12 @@ const members = downloadOnly
   ? []
   : queryD1("SELECT id, ksma_no, full_name, district, meghala, photo_key, status FROM members", targetFlag);
 
-// Build unique lookup maps against D1 members
+// Build unique lookup maps against D1 members.
+// If backups/ksma-renumber-map.csv exists, map old KSMA numbers -> member_id directly
+// so renumbered current KSMA numbers are never confused with legacy Aakrikada numbers.
+const memberById = new Map(members.map((m) => [m.id, m]));
+const byOldExactNo = new Map();
+const byOldDigitsNo = new Map();
 const byExactNo = new Map();
 const byDigitsNo = new Map();
 const byNameDist = new Map();
@@ -95,9 +101,27 @@ const addUnique = (map, k, val) => {
   if (!map.has(k)) map.set(k, val);
   else if (map.get(k)?.id !== val.id) map.set(k, "AMBIGUOUS");
 };
+let hasRenumberMap = false;
+try {
+  const mapRows = parseCsv(await readFile(resolve("backups/ksma-renumber-map.csv"), "utf8")).slice(1);
+  if (mapRows.length) hasRenumberMap = true;
+  for (const r of mapRows) {
+    const oldNo = r[1];
+    const memberId = r[2];
+    const m = memberById.get(memberId);
+    if (m && oldNo) {
+      addUnique(byOldExactNo, normKsmaExact(oldNo), m);
+      addUnique(byOldDigitsNo, normKsmaDigits(oldNo), m);
+    }
+  }
+} catch {
+  // no renumber map yet: match directly against current members.ksma_no
+}
 for (const m of members) {
-  addUnique(byExactNo, normKsmaExact(m.ksma_no), m);
-  addUnique(byDigitsNo, normKsmaDigits(m.ksma_no), m);
+  if (!hasRenumberMap) {
+    addUnique(byExactNo, normKsmaExact(m.ksma_no), m);
+    addUnique(byDigitsNo, normKsmaDigits(m.ksma_no), m);
+  }
   addUnique(byNameDist, `${normText(m.full_name)}|${normText(m.district)}`, m);
 }
 
@@ -107,8 +131,12 @@ const matchedMemberIds = new Set();
 
 for (const v of vendors) {
   if (!v.imageUrl) continue;
-  let m = byExactNo.get(normKsmaExact(v.ksmaNo));
-  if (!m || m === "AMBIGUOUS") m = byDigitsNo.get(normKsmaDigits(v.ksmaNo));
+  let m = hasRenumberMap
+    ? byOldExactNo.get(normKsmaExact(v.ksmaNo))
+    : byExactNo.get(normKsmaExact(v.ksmaNo));
+  if (!m || m === "AMBIGUOUS") {
+    m = hasRenumberMap ? byOldDigitsNo.get(normKsmaDigits(v.ksmaNo)) : byDigitsNo.get(normKsmaDigits(v.ksmaNo));
+  }
   if (!m || m === "AMBIGUOUS") m = byNameDist.get(`${normText(v.name)}|${normText(v.district)}`);
   if (!m || m === "AMBIGUOUS") {
     unmatchedVendors.push(v);

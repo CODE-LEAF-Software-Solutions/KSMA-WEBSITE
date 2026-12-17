@@ -15,7 +15,7 @@ import { KERALA_DISTRICTS, KSMA_ORG } from "../data/ksmaData";
 import { PORTAL_AREAS, usePortal } from "../data/portalStore";
 import { getUnitDisplayName, useScope } from "../data/unitScope";
 import { distName, pickLang, tx } from "../data/translations";
-import { AakriKadaMark, KsmaCrest } from "./BrandMarks";
+import { KsmaCrest } from "./BrandMarks";
 import "./Navbar.css";
 
 const NAV_LINKS = [
@@ -39,12 +39,12 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
 
   return (
     <header className="ks-header">
-      {/* Brand bar — KSMA + Aakri Kada Logo ALWAYS visible + How It Works button */}
+      {/* Brand bar — KSMA Logo + Helpline + How It Works + Language Switcher */}
       <div className="ks-brandbar">
         <div className="ks-container ks-brandbar-in">
           <Link to="/" className="ks-brand-logo" onClick={() => setMobileOpen(false)}>
             <KsmaCrest size={54} />
-            <div>
+            <div className="ks-brand-copy">
               <div className="ks-brand-title">
                 <strong>KSMA</strong>
                 <span>
@@ -69,23 +69,40 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
               <Phone size={14} />
               <span>{KSMA_ORG.helpline}</span>
             </a>
+
             <button
               type="button"
               className="ks-help-pill ks-help-icon"
               onClick={onOpenHelp}
               aria-label={tx(lang, "How It Works / Help", "സഹായം / ഉപയോഗരീതി", "உதவி / வழிமுறை")}
+              title={tx(lang, "How It Works", "സഹായം", "உதவி")}
             >
               <HelpCircle size={20} />
             </button>
 
-            <Link
-              to="/"
-              className="ks-aakri-top-link"
-              title="Aakri Kada — Recycle for a Better Planet"
-              onClick={() => setMobileOpen(false)}
-            >
-              <AakriKadaMark />
-            </Link>
+            <div className="ks-lang-toggle ks-lang-brand" role="group" aria-label="Language toggle">
+              <button
+                type="button"
+                className={lang === "en" ? "active" : ""}
+                onClick={() => setLang("en")}
+              >
+                ENG
+              </button>
+              <button
+                type="button"
+                className={lang === "ml" ? "active" : ""}
+                onClick={() => setLang("ml")}
+              >
+                മലയാളം
+              </button>
+              <button
+                type="button"
+                className={lang === "ta" ? "active" : ""}
+                onClick={() => setLang("ta")}
+              >
+                தமிழ்
+              </button>
+            </div>
 
             <button
               type="button"
@@ -97,31 +114,6 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
-            <div className="ks-lang-toggle ks-lang-brand" role="group" aria-label="Language toggle">
-              <button
-                type="button"
-                className={lang === "en" ? "active" : ""}
-                onClick={() => setLang("en")}
-              >
-                ENG
-              </button>
-              <span>|</span>
-              <button
-                type="button"
-                className={lang === "ml" ? "active" : ""}
-                onClick={() => setLang("ml")}
-              >
-                മലയാളം
-              </button>
-              <span>|</span>
-              <button
-                type="button"
-                className={lang === "ta" ? "active" : ""}
-                onClick={() => setLang("ta")}
-              >
-                தமிழ்
-              </button>
-            </div>
         </div>
       </div>
 
@@ -143,31 +135,6 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
           </ul>
 
           <div className="ks-nav-actions">
-            <div className="ks-lang-toggle ks-lang-nav" role="group" aria-label="Language toggle">
-              <button
-                type="button"
-                className={lang === "en" ? "active" : ""}
-                onClick={() => setLang("en")}
-              >
-                ENG
-              </button>
-              <span>|</span>
-              <button
-                type="button"
-                className={lang === "ml" ? "active" : ""}
-                onClick={() => setLang("ml")}
-              >
-                മലയാളം
-              </button>
-              <span>|</span>
-              <button
-                type="button"
-                className={lang === "ta" ? "active" : ""}
-                onClick={() => setLang("ta")}
-              >
-                தமிழ்
-              </button>
-            </div>
             <Link
               to={currentUser ? "/portal" : "/login"}
               className="ks-nav-login"

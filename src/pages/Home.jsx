@@ -33,7 +33,7 @@ import "./Pages.css";
 const PILLAR_ICONS = [Users, ShieldCheck, Recycle, HeartHandshake];
 
 const MEMBER_TABS = [
-  { key: "Active Unit Leadership", en: "Active Unit Showcase", ml: "നിലവിലെ യൂണിറ്റ്", ta: "தற்போதைய பிரிவு" },
+  { key: "Active Unit Leadership", en: "District / Meghala Representatives", ml: "ജില്ലാ / മേഖലാ പ്രതിനിധികൾ", ta: "மாவட்ட / மேகலா பிரதிநிதிகள்" },
   { key: "State office bearers", en: "State office bearers", ml: "സംസ്ഥാന ഭാരവാഹികൾ", ta: "மாநில நிர்வாகிகள்" },
 ];
 

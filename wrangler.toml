@@ -13,7 +13,7 @@ run_worker_first = ["/api/*", "/media/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "ksma-members"
-database_id = "00000000-0000-0000-0000-000000000001"   # <- replace with the ID printed by `wrangler d1 create ksma-members`
+database_id = "53af027e-d3fd-4e18-8358-efab446aa4bf"
 migrations_dir = "./migrations"
 
 [[r2_buckets]]
@@ -21,7 +21,7 @@ binding = "MEMBER_FILES"
 bucket_name = "ksma-member-files"
 
 [vars]
-APP_ORIGIN = "https://REPLACE_WITH_YOUR_DOMAIN"
+APP_ORIGIN = "https://ksma-membership-system.ksmastate.workers.dev"
 SESSION_TTL_SECONDS = "604800"
 
 # Password hashing (PBKDF2, 100,000 rounds) uses real CPU time. Use the Workers Paid plan (about $5/month);
