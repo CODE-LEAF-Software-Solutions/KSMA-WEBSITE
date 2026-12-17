@@ -190,17 +190,6 @@ export function MembersList({ preset = {}, title = "Members", showFilters = true
   const { data, error, loading, reload } = useLoad(`/api/members?${debounced}`);
   const role = me.apiRole;
   const districts = [...new Set(chapters.map((c) => c.district))];
-  const acc = data?.account;
-  const canManageRole = ["admin", "state", "district"].includes(role) && m.status === "active" && acc?.id && acc.id !== me.accountId && !(role === "state" && acc.role === "admin") && !(role === "district" && ["district", "state", "admin"].includes(acc.role));
-  const ROLE_BADGE_MAP = { meghala: "Meghala admin", district: "District admin", state: "State admin", admin: "System admin" };
-  const startAssignRole = () => {
-    setForm({
-      role: acc?.role && acc.role !== "member" ? acc.role : (role === "district" ? "meghala" : "district"),
-      district: (role === "district" ? me.district : (acc?.district || m.district)),
-      meghala: acc?.meghala || m.meghala,
-    });
-    setMode("role");
-  };
   const upd = (k) => (e) => { setPage(1); setF({ ...f, [k]: e.target.value, ...(k === "district" ? { meghala: "" } : {}) }); };
   return (
     <Card title={title} actions={<>
@@ -242,17 +231,6 @@ export function MembersList({ preset = {}, title = "Members", showFilters = true
 function AssistedRegister({ onClose, onDone }) {
   const { currentUser: me, chapters } = usePortal(); const role = me.apiRole;
   const districts = [...new Set(chapters.map((c) => c.district))];
-  const acc = data?.account;
-  const canManageRole = ["admin", "state", "district"].includes(role) && m.status === "active" && acc?.id && acc.id !== me.accountId && !(role === "state" && acc.role === "admin") && !(role === "district" && ["district", "state", "admin"].includes(acc.role));
-  const ROLE_BADGE_MAP = { meghala: "Meghala admin", district: "District admin", state: "State admin", admin: "System admin" };
-  const startAssignRole = () => {
-    setForm({
-      role: acc?.role && acc.role !== "member" ? acc.role : (role === "district" ? "meghala" : "district"),
-      district: (role === "district" ? me.district : (acc?.district || m.district)),
-      meghala: acc?.meghala || m.meghala,
-    });
-    setMode("role");
-  };
   const d0 = role === "meghala" || role === "district" ? me.district : districts[0];
   const [f, setF] = useState({ name: "", mobile: "", business: "", businessType: "bt5", district: d0, meghala: role === "meghala" ? me.meghala : chapters.find((c) => c.district === d0)?.meghala, homeAddress: "", businessAddress: "", dateOfBirth: "", email: "", allowSharedPhone: false, createLogin: true });
   const [err, setErr] = useState(""); const [creds, setCreds] = useState(null); const [photo, setPhoto] = useState(null); const [dups, setDups] = useState([]);
