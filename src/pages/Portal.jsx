@@ -158,17 +158,17 @@ export function DigitalCard({ member, certRef }) {
 
         <div className="ks-cert-sigs">
           <div>
-            <i />
+            <i><img src="/images/signatures/president.png" alt="Signature of State President" /></i>
             <strong>മുഹമ്മദ് ആസിഫ്</strong>
             <span>സംസ്ഥാന പ്രസിഡണ്ട്</span>
           </div>
           <div>
-            <i />
+            <i><img src="/images/signatures/secretary.png" alt="Signature of State Secretary" /></i>
             <strong>ഷബീർ പെരുമ്പാവൂർ</strong>
             <span>സംസ്ഥാന സെക്രട്ടറി</span>
           </div>
           <div>
-            <i />
+            <i><img src="/images/signatures/treasurer.png" alt="Signature of State Treasurer" /></i>
             <strong>മെഹബൂബ് പി പി</strong>
             <span>സംസ്ഥാന ട്രഷറർ</span>
           </div>

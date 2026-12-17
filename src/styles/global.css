@@ -385,6 +385,43 @@ ul {
   box-shadow: 0 0 0 3px rgba(22, 89, 153, 0.12);
 }
 
+.ks-pw-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.ks-pw-wrap input {
+  padding-right: 40px;
+}
+
+.ks-pw-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ks-pw-toggle:hover {
+  color: var(--ink);
+  background: rgba(15, 33, 55, 0.06);
+}
+
+.ks-pw-toggle:focus-visible {
+  outline: 2px solid var(--navy-600);
+  outline-offset: 1px;
+}
+
 @media (max-width: 720px) {
   .ks-container {
     width: calc(100% - 28px);

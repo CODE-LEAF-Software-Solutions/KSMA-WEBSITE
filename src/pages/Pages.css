@@ -3006,7 +3006,7 @@
   position: absolute;
   left: 4%;
   right: 4%;
-  top: 71.5%;
+  top: 70%;
   display: flex;
   justify-content: space-around;
   text-align: center;
@@ -3018,17 +3018,27 @@
 }
 
 .ks-cert-sigs i {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 4.5cqw;
+  margin: 0 14%;
+}
+
+.ks-cert-sigs i img {
+  max-height: 100%;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
   display: block;
-  height: 4cqw;
-  border-bottom: 1px solid #cbd5e1;
-  margin: 0 18%;
 }
 
 .ks-cert-sigs strong {
   display: block;
   font-size: 1.55cqw;
   font-weight: 800;
-  margin-top: 0.7cqw;
+  margin-top: 0.45cqw;
   color: #0f172a;
 }
 
@@ -3098,8 +3108,8 @@
 .ks-cert.ks-cert-pdf-fixed .ks-cert-pill { font-size: 21px; padding-bottom: 5px; }
 .ks-cert.ks-cert-pdf-fixed .ks-cert-body { font-size: 16.5px; }
 .ks-cert.ks-cert-pdf-fixed .ks-cert-qr { left: 48px; top: 338px; width: 84px; padding: 4.5px; border-radius: 6px; }
-.ks-cert.ks-cert-pdf-fixed .ks-cert-sigs i { height: 40px; }
-.ks-cert.ks-cert-pdf-fixed .ks-cert-sigs strong { font-size: 15.5px; margin-top: 7px; }
+.ks-cert.ks-cert-pdf-fixed .ks-cert-sigs i { height: 45px; }
+.ks-cert.ks-cert-pdf-fixed .ks-cert-sigs strong { font-size: 15.5px; margin-top: 4.5px; }
 .ks-cert.ks-cert-pdf-fixed .ks-cert-sigs span { font-size: 13px; margin-top: 2px; }
 .ks-cert.ks-cert-pdf-fixed .ks-cert-dist-sigs { font-size: 13px; }
 .ks-cert.ks-cert-pdf-fixed .ks-cert-slogan { font-size: 14.5px; }
