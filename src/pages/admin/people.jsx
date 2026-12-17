@@ -23,6 +23,17 @@ export function MemberDetail({ id, onClose, onChanged }) {
   const canDecide = ["pending_meghala", "pending_district", "pending_state"].includes(m.status) && (role === "admin" || stageOf[role] === m.status);
   const payable = m.status === "fee_pending" || ["unconfirmed", "expiring", "expired"].includes(m.membership_state);
   const districts = [...new Set(chapters.map((c) => c.district))];
+  const acc = data?.account;
+  const canManageRole = ["admin", "state", "district"].includes(role) && m.status === "active" && acc?.id && acc.id !== me.accountId && !(role === "state" && acc.role === "admin") && !(role === "district" && ["district", "state", "admin"].includes(acc.role));
+  const ROLE_BADGE_MAP = { meghala: "Meghala admin", district: "District admin", state: "State admin", admin: "System admin" };
+  const startAssignRole = () => {
+    setForm({
+      role: acc?.role && acc.role !== "member" ? acc.role : (role === "district" ? "meghala" : "district"),
+      district: (role === "district" ? me.district : (acc?.district || m.district)),
+      meghala: acc?.meghala || m.meghala,
+    });
+    setMode("role");
+  };
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const startEdit = () => { setForm({ name: m.full_name, business: m.business_name || "", businessType: m.business_type || "bt5", mobile: m.phone || "", email: m.email || "", dateOfBirth: m.date_of_birth || "", homeAddress: m.home_address || "", businessAddress: m.business_address || "", district: m.district, meghala: m.meghala, subscriptionExpiry: m.subscription_expiry || "", ksmaNo: m.ksma_no || "" }); setMode("edit"); };
   const uploadPhoto = async (e) => { const f = e.target.files?.[0]; if (!f) return; await run(async () => api(`/api/members/${m.id}/photo`, { method: "POST", raw: await shrinkImage(f), headers: { "content-type": "image/jpeg" } }), "Photo updated."); };
@@ -46,7 +57,7 @@ export function MemberDetail({ id, onClose, onChanged }) {
             <dt>Business address</dt><dd>{m.business_address || "—"}</dd>
             <dt>Registered</dt><dd>{fmtDate(m.registered_at)} ({m.source})</dd>
             <dt>Valid until</dt><dd>{fmtDate(m.subscription_expiry)}</dd>
-            <dt>Login</dt><dd>{data.account ? `${data.account.login_id}${data.account.must_change_password ? " (temporary password not changed yet)" : ""}${data.account.last_login_at ? ` · last in ${fmtDate(data.account.last_login_at)}` : ""}` : "No login yet"}</dd>
+            <dt>Login</dt><dd>{data.account ? `${data.account.login_id}${data.account.must_change_password ? " (temporary password not changed yet)" : ""}${data.account.last_login_at ? ` · last in ${fmtDate(data.account.last_login_at)}` : ""}` : "No login yet"}{acc?.role && acc.role !== "member" ? <> <Pill tone="blue">{ROLE_BADGE_MAP[acc.role] || acc.role}{acc.district ? ` · ${[acc.meghala, acc.district].filter(Boolean).join(", ")}` : ""}</Pill></> : null}</dd>
           </dl>
         </div>
       </div>
@@ -55,6 +66,7 @@ export function MemberDetail({ id, onClose, onChanged }) {
         {canDecide && <Btn kind="primary" onClick={() => { setForm({ note: "" }); setMode("decide"); }}>Review application</Btn>}
         <Btn onClick={startEdit}>Edit details</Btn>
         {payable && <Btn onClick={() => { setForm({ mode: "online", reference: "" }); setMode("pay"); }}>Update / Record payment</Btn>}
+        {canManageRole && <Btn onClick={startAssignRole}>{acc.role === "member" ? "Assign admin role" : "Change / remove admin role"}</Btn>}
         {data.account ? <Btn onClick={() => run(async () => setCreds(await api(`/api/members/${m.id}/reset-password`, { method: "POST", body: {} })), "Password reset.")}>Reset password</Btn>
           : <Btn onClick={() => run(async () => setCreds(await api(`/api/members/${m.id}/account`, { method: "POST", body: {} })), "Login created.")}>Create login</Btn>}
         {m.status === "active" && <Btn onClick={() => { setForm({ kind: "temporary", reason: "" }); setMode("remove"); }}>Request removal</Btn>}
@@ -104,6 +116,39 @@ export function MemberDetail({ id, onClose, onChanged }) {
           <Btn kind="primary" onClick={() => run(() => api("/api/payments", { method: "POST", body: { memberId: m.id, ...form } }), "Payment updated & membership activated.")}>Save & verify payment</Btn>
         </Card>
       )}
+      {mode === "role" && (
+        <Card title="Assign committee admin role (uses existing member login & password)">
+          <div className="adm-grid2">
+            <Field label="Admin role">
+              <select value={form.role} disabled={role === "district"} onChange={set("role")}>
+                <option value="meghala">Meghala admin</option>
+                {TOP.includes(role) && <option value="district">District admin</option>}
+                {TOP.includes(role) && <option value="state">State admin</option>}
+                {role === "admin" && <option value="admin">System administrator</option>}
+              </select>
+            </Field>
+            {["district", "meghala"].includes(form.role) && (
+              <Field label="District">
+                <select value={form.district} disabled={role === "district"} onChange={(e) => setForm({ ...form, district: e.target.value, meghala: chapters.find((c) => c.district === e.target.value)?.meghala || "" })}>
+                  {districts.map((d) => <option key={d}>{d}</option>)}
+                </select>
+              </Field>
+            )}
+            {form.role === "meghala" && (
+              <Field label="Meghala">
+                <select value={form.meghala} onChange={set("meghala")}>
+                  {chapters.filter((c) => c.district === form.district).map((c) => <option key={c.meghala}>{c.meghala}</option>)}
+                </select>
+              </Field>
+            )}
+          </div>
+          <p style={{ fontSize: 13, color: "#526478" }}>They will see this admin console automatically when logging in with their phone/KSMA number ({acc.login_id}) and existing password.</p>
+          <div className="ks-row-gap">
+            <Btn kind="primary" onClick={() => run(() => api("/api/admin/assign-role", { method: "POST", body: { memberId: m.id, role: form.role, district: form.district, meghala: form.meghala } }), "Committee admin role updated.")}>Assign role</Btn>
+            {acc.role !== "member" && <Btn onClick={() => run(() => api(`/api/admin/accounts/${acc.id}/revoke`, { method: "POST", body: {} }), "Admin role removed (back to member).")}>Remove admin role</Btn>}
+          </div>
+        </Card>
+      )}
       {mode === "remove" && (
         <Card title={form.kind === "restore" ? "Restore member" : "Removal request"}>
           {form.kind !== "restore" && <Field label="Type"><select value={form.kind} onChange={set("kind")}><option value="temporary">Temporary removal (suspend)</option><option value="permanent">Permanent removal</option></select></Field>}
@@ -145,6 +190,17 @@ export function MembersList({ preset = {}, title = "Members", showFilters = true
   const { data, error, loading, reload } = useLoad(`/api/members?${debounced}`);
   const role = me.apiRole;
   const districts = [...new Set(chapters.map((c) => c.district))];
+  const acc = data?.account;
+  const canManageRole = ["admin", "state", "district"].includes(role) && m.status === "active" && acc?.id && acc.id !== me.accountId && !(role === "state" && acc.role === "admin") && !(role === "district" && ["district", "state", "admin"].includes(acc.role));
+  const ROLE_BADGE_MAP = { meghala: "Meghala admin", district: "District admin", state: "State admin", admin: "System admin" };
+  const startAssignRole = () => {
+    setForm({
+      role: acc?.role && acc.role !== "member" ? acc.role : (role === "district" ? "meghala" : "district"),
+      district: (role === "district" ? me.district : (acc?.district || m.district)),
+      meghala: acc?.meghala || m.meghala,
+    });
+    setMode("role");
+  };
   const upd = (k) => (e) => { setPage(1); setF({ ...f, [k]: e.target.value, ...(k === "district" ? { meghala: "" } : {}) }); };
   return (
     <Card title={title} actions={<>
@@ -186,6 +242,17 @@ export function MembersList({ preset = {}, title = "Members", showFilters = true
 function AssistedRegister({ onClose, onDone }) {
   const { currentUser: me, chapters } = usePortal(); const role = me.apiRole;
   const districts = [...new Set(chapters.map((c) => c.district))];
+  const acc = data?.account;
+  const canManageRole = ["admin", "state", "district"].includes(role) && m.status === "active" && acc?.id && acc.id !== me.accountId && !(role === "state" && acc.role === "admin") && !(role === "district" && ["district", "state", "admin"].includes(acc.role));
+  const ROLE_BADGE_MAP = { meghala: "Meghala admin", district: "District admin", state: "State admin", admin: "System admin" };
+  const startAssignRole = () => {
+    setForm({
+      role: acc?.role && acc.role !== "member" ? acc.role : (role === "district" ? "meghala" : "district"),
+      district: (role === "district" ? me.district : (acc?.district || m.district)),
+      meghala: acc?.meghala || m.meghala,
+    });
+    setMode("role");
+  };
   const d0 = role === "meghala" || role === "district" ? me.district : districts[0];
   const [f, setF] = useState({ name: "", mobile: "", business: "", businessType: "bt5", district: d0, meghala: role === "meghala" ? me.meghala : chapters.find((c) => c.district === d0)?.meghala, homeAddress: "", businessAddress: "", dateOfBirth: "", email: "", allowSharedPhone: false, createLogin: true });
   const [err, setErr] = useState(""); const [creds, setCreds] = useState(null); const [photo, setPhoto] = useState(null); const [dups, setDups] = useState([]);

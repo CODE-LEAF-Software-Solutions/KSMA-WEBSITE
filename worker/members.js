@@ -260,7 +260,7 @@ export const memberRoutes = [
     const m = await getMember(env, actor, params.id); const s = await getSettings(env);
     const logs = (await env.DB.prepare("SELECT l.stage,l.action,l.note,l.created_at,a.display_name,a.role FROM approval_logs l JOIN accounts a ON a.id=l.actor_account_id WHERE l.member_id=? ORDER BY l.id DESC LIMIT 30").bind(m.id).all()).results;
     const pays = (await env.DB.prepare("SELECT id,kind,amount_paise,mode,status,reference,receipt_no,valid_from,valid_to,created_at,verified_at FROM payments WHERE member_id=? ORDER BY created_at DESC LIMIT 20").bind(m.id).all()).results;
-    const account = await env.DB.prepare("SELECT login_id,must_change_password,is_active,last_login_at FROM accounts WHERE member_id=?").bind(m.id).first();
+    const account = await env.DB.prepare("SELECT id,login_id,role,district,meghala,must_change_password,is_active,last_login_at FROM accounts WHERE member_id=?").bind(m.id).first();
     const own = actor.member_id === m.id;
     const { verify_code, ...rest } = m;
     return json({ member: dto(own ? m : rest, s, todayIST()), logs, payments: pays, account: isCommittee(actor) ? account : null });
@@ -296,7 +296,7 @@ export const memberRoutes = [
     const before = Object.fromEntries(keys.map((k) => [k, m[k]]));
     try { await env.DB.prepare(`UPDATE members SET ${keys.map((k) => `${k}=?`).join(",")},updated_at=datetime('now') WHERE id=?`).bind(...keys.map((k) => cols[k]), m.id).run(); }
     catch (e) { if (/UNIQUE/i.test(String(e.message))) bad("That KSMA number is already in use.", 409); throw e; }
-    if (cols.district || cols.meghala) await env.DB.prepare("UPDATE accounts SET district=?,meghala=? WHERE member_id=?").bind(cols.district || m.district, cols.meghala || m.meghala, m.id).run();
+    if (cols.district || cols.meghala) await env.DB.prepare("UPDATE accounts SET district=?,meghala=? WHERE member_id=? AND role='member'").bind(cols.district || m.district, cols.meghala || m.meghala, m.id).run();
     await audit(env, actor, "member_updated", "member", m.id, { before, after: cols });
     return json({ ok: true, changed: keys });
   }],
@@ -324,7 +324,7 @@ export const memberRoutes = [
   }],
 
   ["POST", "/api/members/:id/resubmit", async ({ env, actor, params }) => {
-    requireRole(actor, ["member"]);
+    requireRole(actor, ["member", "meghala", "district", "state", "admin"]);
     if (actor.member_id !== params.id) bad("You can only resubmit your own application.", 403);
     const m = await env.DB.prepare("SELECT * FROM members WHERE id=?").bind(params.id).first();
     if (m?.status !== "correction") bad("There is nothing to resubmit.", 409);
@@ -339,7 +339,7 @@ export const memberRoutes = [
   }],
 
   ["POST", "/api/profile/photo", async ({ env, actor, request }) => {
-    requireRole(actor, ["member"], "Only members can upload their own profile photo.");
+    requireRole(actor, ["member", "meghala", "district", "state", "admin"], "Sign in to upload your profile photo.");
     if (!actor.member_id) bad("No member record is linked to this account.", 403);
     const key = await putPhoto(env, request, actor.member_id);
     await audit(env, actor, "profile_photo_updated", "member", actor.member_id);
@@ -378,7 +378,9 @@ export const memberRoutes = [
   // ---- Payments
   ["GET", "/api/payments", async ({ env, actor, url }) => {
     requireRole(actor, ["member", "meghala", "district", "state", "admin"]);
-    const sc = actor.role === "member" ? { sql: "p.member_id=?", params: [actor.member_id] } : scopeSql(actor, "m");
+    const mine = actor.role === "member" || url.searchParams.get("mine") === "1";
+    if (mine && !actor.member_id) return json({ payments: [] });
+    const sc = mine ? { sql: "p.member_id=?", params: [actor.member_id] } : scopeSql(actor, "m");
     const where = []; const params = [...sc.params];
     if (sc.sql) where.push(sc.sql);
     if (url.searchParams.get("status")) { where.push("p.status=?"); params.push(url.searchParams.get("status")); }
@@ -390,10 +392,12 @@ export const memberRoutes = [
   ["POST", "/api/payments", async ({ env, actor, body }) => {
     requireRole(actor, ["member", "meghala", "district", "state", "admin"]);
     const data = (await body()) || {};
-    const memberId = actor.role === "member" ? actor.member_id : data.memberId;
+    const selfMode = actor.role === "member" || !!data.selfSubmit;
+    const memberId = selfMode ? actor.member_id : (data.memberId || actor.member_id);
+    if (!memberId) bad("No member record found.", 404);
     const m = await getMember(env, actor, memberId);
     const kind = await payableKind(env, m);
-    const modes = actor.role === "member" ? ["online", "upi", "bank_transfer"] : ["online", "upi", "bank_transfer", "cash"];
+    const modes = selfMode ? ["online", "upi", "bank_transfer"] : ["online", "upi", "bank_transfer", "cash"];
     if (!modes.includes(data.mode)) bad("Choose a valid payment mode.");
     const reference = clean(data.reference, 80);
     if (data.mode !== "cash" && (!reference || reference.length < 4)) bad("Enter the transaction / UTR reference number.");
@@ -401,7 +405,7 @@ export const memberRoutes = [
     const s = await getSettings(env); const id = uuid();
     await env.DB.prepare("INSERT INTO payments(id,member_id,kind,amount_paise,mode,status,reference,note,recorded_by) VALUES(?,?,?,?,?,'submitted',?,?,?)").bind(id, m.id, kind, s.fee_paise, data.mode, reference, clean(data.note, 300), actor.id).run();
     await audit(env, actor, "payment_submitted", "payment", id, { memberId: m.id, mode: data.mode });
-    if (isCommittee(actor)) { // Meghala/Local, District, State & Admin can update/verify payment immediately within their scope
+    if (isCommittee(actor) && !selfMode && m.id !== actor.member_id) { // Meghala/Local, District, State & Admin verify member payments immediately
       const result = await applyVerifiedPayment(env, { id, kind }, m, actor);
       return json({ ok: true, id, status: "verified", ...result }, 201);
     }
@@ -410,7 +414,8 @@ export const memberRoutes = [
 
   // Optional online payments through Razorpay. Needs RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET secrets.
   ["POST", "/api/payments/razorpay/order", async ({ env, actor }) => {
-    requireRole(actor, ["member"]);
+    requireRole(actor, ["member", "meghala", "district", "state", "admin"]);
+    if (!actor.member_id) bad("No member record is linked to this account.", 403);
     if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) bad("Online payment is not enabled yet. Use bank transfer / UPI and submit the reference.", 501);
     const m = await getMember(env, actor, actor.member_id); const kind = await payableKind(env, m); const s = await getSettings(env);
     const res = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", headers: { "content-type": "application/json", authorization: `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}` }, body: JSON.stringify({ amount: s.fee_paise, currency: "INR", receipt: m.id.slice(0, 30) }) });
@@ -420,7 +425,8 @@ export const memberRoutes = [
     return json({ paymentId: id, orderId: order.id, amount: s.fee_paise, keyId: env.RAZORPAY_KEY_ID });
   }],
   ["POST", "/api/payments/razorpay/verify", async ({ env, actor, body }) => {
-    requireRole(actor, ["member"]);
+    requireRole(actor, ["member", "meghala", "district", "state", "admin"]);
+    if (!actor.member_id) bad("No member record is linked to this account.", 403);
     if (!env.RAZORPAY_KEY_SECRET) bad("Online payment is not enabled yet.", 501);
     const d = (await body()) || {};
     const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, `${d.razorpay_order_id}|${d.razorpay_payment_id}`);
@@ -525,7 +531,7 @@ async function applyRemoval(env, actor, requestId, m, kind, reason, note = null)
     env.DB.prepare("UPDATE removal_requests SET stage='applied',decision_note=COALESCE(?,decision_note),decided_by=?,updated_at=datetime('now') WHERE id=?").bind(note, actor.id, requestId),
     env.DB.prepare("UPDATE members SET status=?,status_note=?,updated_at=datetime('now') WHERE id=?").bind(status, kind === "restore" ? null : reason, m.id),
     env.DB.prepare("INSERT INTO approval_logs(member_id,stage,actor_account_id,action,note) VALUES(?,?,?,?,?)").bind(m.id, m.status, actor.id, action, reason),
-    env.DB.prepare("UPDATE accounts SET is_active=? WHERE member_id=? AND role='member'").bind(kind === "permanent" ? 0 : 1, m.id),
+    env.DB.prepare("UPDATE accounts SET is_active=?" + (kind === "permanent" ? ",role='member'" : "") + " WHERE member_id=?").bind(kind === "permanent" ? 0 : 1, m.id),
   ]);
   await audit(env, actor, `member_${action}`, "member", m.id, { reason });
 }

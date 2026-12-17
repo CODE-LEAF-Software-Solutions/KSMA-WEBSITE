@@ -181,7 +181,7 @@ export function PortalProvider({ children }) {
     const list = Array.isArray(d.chapters) ? d.chapters : [];
     if (list.length) { syncAreas(list); setChapters(list); }
   };
-  const loadPayments = async () => { try { const d = await api("/api/payments"); setPayments(d.payments || []); } catch (e) { fail(e); } };
+  const loadPayments = async () => { try { const d = await api("/api/payments?mine=1"); setPayments(d.payments || []); } catch (e) { fail(e); } };
   const refreshUser = async () => { const { user } = await api("/api/auth/me"); const mapped = toUser(user); setCurrentUser(mapped); return mapped; };
 
   useEffect(() => {
@@ -227,7 +227,7 @@ export function PortalProvider({ children }) {
   };
   const uploadMemberPhoto = async (file) => { try { const d = await api("/api/profile/photo", { method: "POST", raw: await shrinkImage(file), headers: { "content-type": "image/jpeg" } }); await refreshUser(); return d.photoUrl; } catch (e) { fail(e); return ""; } };
   const resubmitApplication = async () => { try { await api(`/api/members/${currentUser.memberId}/resubmit`, { method: "POST", body: {} }); await refreshUser(); return true; } catch (e) { return fail(e); } };
-  const submitPayment = async ({ mode, reference }) => { try { await api("/api/payments", { method: "POST", body: { mode, reference } }); await loadPayments(); return true; } catch (e) { return fail(e); } };
+  const submitPayment = async ({ mode, reference }) => { try { await api("/api/payments", { method: "POST", body: { mode, reference, selfSubmit: true } }); await loadPayments(); return true; } catch (e) { return fail(e); } };
   const startOnlinePayment = async () => {
     try {
       const order = await api("/api/payments/razorpay/order", { method: "POST", body: {} });

@@ -219,6 +219,40 @@ await t("committee logins support custom IDs and linking to existing member phon
   assert.equal((await applicant.get("/api/auth/me")).data.user.linked.length, 1);
   assert.equal((await applicant.post("/api/auth/switch", { accountId: rLinked.data.id })).data.user.role, "district");
 });
+await t("state assigns district/meghala admins from existing members; district assigns meghala admins using same password", async () => {
+  // Register two fresh active members with their own phone + PW
+  const mDist = c("61.0.0.1");
+  const r1 = await mDist.post("/api/auth/register", { name: "Ekm Leader", mobile: "9812345601", password: PW, district: "Ernakulam", meghala: "Perumbavoor" });
+  assert.equal(r1.status, 201);
+  const mMeg = c("61.0.0.2");
+  const r2 = await mMeg.post("/api/auth/register", { name: "Pbr Secretary", mobile: "9812345602", password: PW, district: "Ernakulam", meghala: "Perumbavoor" });
+  assert.equal(r2.status, 201);
+  env.db.exec(`UPDATE members SET status='active' WHERE id IN ('${r1.data.reference}','${r2.data.reference}')`);
+  // State assigns Ekm Leader as District Admin -> keeps same phone & password + retains member profile
+  const a1 = await stateC.post("/api/admin/assign-role", { memberId: r1.data.reference, role: "district", district: "Ernakulam" });
+  assert.equal(a1.status, 200, JSON.stringify(a1.data));
+  assert.equal(a1.data.loginId, "9812345601");
+  const distUser = await login("9812345601", PW);
+  const meDist = (await distUser.get("/api/auth/me")).data.user;
+  assert.equal(meDist.role, "district"); assert.equal(meDist.district, "Ernakulam"); assert.equal(meDist.memberId, r1.data.reference);
+  assert.equal((await distUser.get("/api/payments?mine=1")).data.payments.length, 0);
+  // State cannot assign system admin role
+  assert.equal((await stateC.post("/api/admin/assign-role", { memberId: r2.data.reference, role: "admin" })).status, 403);
+  // Promoted District admin can assign Ernakulam member as Meghala admin, cannot assign District role or outside Ernakulam
+  assert.equal((await distUser.post("/api/admin/assign-role", { memberId: r2.data.reference, role: "district", district: "Ernakulam" })).status, 403);
+  assert.equal((await distUser.post("/api/admin/assign-role", { memberId: "m-aluva", role: "meghala", district: "Kottayam", meghala: "Vaikom" })).status, 403);
+  const a2 = await distUser.post("/api/admin/assign-role", { memberId: r2.data.reference, role: "meghala", district: "Ernakulam", meghala: "Perumbavoor" });
+  assert.equal(a2.status, 200, JSON.stringify(a2.data));
+  const megUser = await login("9812345602", PW);
+  assert.equal((await megUser.get("/api/auth/me")).data.user.role, "meghala");
+  // District admin sees only Ernakulam meghala admins & can revoke back to member (keeping member login)
+  const listed = (await distUser.get("/api/admin/accounts")).data.accounts;
+  assert.ok(listed.some((x) => x.id === a2.data.id));
+  assert.ok(listed.every((x) => x.role === "meghala" && x.district === "Ernakulam"));
+  assert.equal((await distUser.post(`/api/admin/accounts/${a2.data.id}/revoke`, {})).status, 200);
+  const megAfter = await login("9812345602", PW);
+  assert.equal((await megAfter.get("/api/auth/me")).data.user.role, "member");
+});
 await t("cross-origin writes rejected", async () => { const r = await worker.fetch(new Request("https://ksma.test/api/auth/logout", { method: "POST", headers: { origin: "https://evil.example" } }), env); assert.equal(r.status, 403); });
 console.log(`\n${pass} checks passed`);
 

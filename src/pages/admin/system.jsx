@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../data/api";
 import { usePortal } from "../../data/portalStore";
 import { buildRoster } from "../../../shared/roster.js";
@@ -32,15 +32,101 @@ export function Settings() {
   );
 }
 
+const ADMIN_ROLE_LABELS = {
+  meghala: "Meghala admin",
+  district: "District admin",
+  state: "State admin",
+  admin: "System admin",
+};
+
 // ------------------------------------------------------------ Committee accounts
 export function Accounts() {
   const { chapters, currentUser: me } = usePortal();
+  const myRole = me.apiRole;
+  const isTop = myRole === "admin" || myRole === "state";
   const [q, setQ] = useState(""); const [role, setRole] = useState("");
   const { data, error, reload } = useLoad(`/api/admin/accounts?${new URLSearchParams({ ...(q ? { q } : {}), ...(role ? { role } : {}) })}`);
-  const [creds, setCreds] = useState(null); const [msg, setMsg] = useState({ err: "", ok: "" }); const [modalErr, setModalErr] = useState(""); const [add, setAdd] = useState(false);
+  const [creds, setCreds] = useState(null); const [msg, setMsg] = useState({ err: "", ok: "" }); const [modalErr, setModalErr] = useState("");
+  const [add, setAdd] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [mq, setMq] = useState("");
+  const [candidates, setCandidates] = useState([]);
+  const [candBusy, setCandBusy] = useState(false);
+  const [picked, setPicked] = useState(null);
   const districts = [...new Set(chapters.map((c) => c.district))];
+  const [af, setAf] = useState({ role: "meghala", district: me.district || districts[0] || "", meghala: "" });
   const [f, setF] = useState({ role: "meghala", mobile: "", displayName: "", district: districts[0] || "", meghala: "", linkGroup: "", linkMember: false });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  useEffect(() => {
+    if (!assignOpen) return;
+    let alive = true;
+    const t = setTimeout(async () => {
+      setCandBusy(true);
+      try {
+        const p = new URLSearchParams({ status: "active", pageSize: "12" });
+        if (mq.trim()) p.set("q", mq.trim());
+        const r = await api(`/api/members?${p.toString()}`);
+        if (alive) setCandidates(r.members || []);
+      } catch {
+        if (alive) setCandidates([]);
+      } finally {
+        if (alive) setCandBusy(false);
+      }
+    }, 200);
+    return () => { alive = false; clearTimeout(t); };
+  }, [assignOpen, mq]);
+
+  const openAssign = () => {
+    setModalErr("");
+    setMsg({ err: "", ok: "" });
+    setMq("");
+    setPicked(null);
+    const d0 = myRole === "district" ? me.district : (districts[0] || "");
+    const m0 = chapters.find((c) => c.district === d0)?.meghala || "";
+    setAf({ role: myRole === "district" ? "meghala" : "district", district: d0, meghala: m0 });
+    setAssignOpen(true);
+  };
+
+  const selectCandidate = (m) => {
+    setPicked(m);
+    const d0 = myRole === "district" ? me.district : m.district;
+    const m0 = m.district === d0 ? m.meghala : (chapters.find((c) => c.district === d0)?.meghala || "");
+    setAf((prev) => ({ ...prev, district: d0, meghala: m0 }));
+  };
+
+  const submitAssign = async (e) => {
+    e.preventDefault();
+    if (!picked) { setModalErr("Search and select an active KSMA member first."); return; }
+    setModalErr("");
+    try {
+      const r = await api("/api/admin/assign-role", {
+        method: "POST",
+        body: { memberId: picked.id, role: af.role, district: af.district, meghala: af.meghala },
+      });
+      const areaText = r.role === "state" || r.role === "admin" ? "All Kerala" : [r.meghala, r.district].filter(Boolean).join(", ");
+      setMsg({
+        err: "",
+        ok: `Assigned ${r.memberName} as ${ADMIN_ROLE_LABELS[r.role] || r.role} (${areaText}). They can sign in using their existing login (${r.loginId}) and member password.`,
+      });
+      setAssignOpen(false);
+      reload();
+    } catch (er) {
+      setModalErr(er.message);
+    }
+  };
+
+  const revoke = async (a) => {
+    if (!confirm(`Remove ${ADMIN_ROLE_LABELS[a.role] || a.role} access from ${a.display_name || a.login_id}? They will remain an active KSMA member.`)) return;
+    try {
+      await api(`/api/admin/accounts/${a.id}/revoke`, { method: "POST", body: {} });
+      setMsg({ err: "", ok: `Removed admin role for ${a.display_name || a.login_id}.` });
+      reload();
+    } catch (e) {
+      setMsg({ err: e.message, ok: "" });
+    }
+  };
+
   const openAdd = () => {
     setModalErr("");
     setMsg({ err: "", ok: "" });
@@ -56,17 +142,138 @@ export function Accounts() {
   const reset = async (a) => { if (!confirm(`Reset the password for ${a.display_name || a.login_id}?`)) return; try { setCreds(await api(`/api/admin/accounts/${a.id}/reset-password`, { method: "POST", body: {} })); } catch (e) { setMsg({ err: e.message, ok: "" }); } };
   const link = (a) => { const g = prompt("Link group name (accounts with the same name can switch between each other). Leave empty to unlink:", a.link_group || ""); if (g !== null) patch(a, { linkGroup: g }, "Link updated."); };
   return (
-    <Card title="Committee & staff logins" actions={<Btn kind="primary" onClick={openAdd}>+ New committee login</Btn>}>
+    <Card
+      title={myRole === "district" ? `Meghala admins · ${me.district}` : "Committee admins"}
+      actions={(
+        <div className="ks-row-gap">
+          <Btn kind="primary" onClick={openAssign}>+ Assign member as admin</Btn>
+          {isTop && <Btn onClick={openAdd}>+ Standalone login</Btn>}
+        </div>
+      )}
+    >
+      <div className="ks-directory-note" style={{ marginBottom: 12 }}>
+        {myRole === "district"
+          ? `Assign any active member in ${me.district} as a Meghala admin. They sign in with their existing member phone/KSMA number and password—no separate password needed.`
+          : "Assign existing KSMA members as State, District, or Meghala admins. Assigned members use their same phone/KSMA number and password to access both their Member Portal and their Admin Console."}
+      </div>
       <Err>{error || msg.err}</Err><Ok>{msg.ok}</Ok>
-      <div className="adm-filters"><input placeholder="Search name, phone, district…" value={q} onChange={(e) => setQ(e.target.value)} /><select value={role} onChange={(e) => setRole(e.target.value)}><option value="">All roles</option>{["meghala", "district", "state", "admin"].map((r) => <option key={r}>{r}</option>)}</select></div>
+      {isTop && (
+        <div className="adm-filters"><input placeholder="Search name, phone, KSMA no., district…" value={q} onChange={(e) => setQ(e.target.value)} /><select value={role} onChange={(e) => setRole(e.target.value)}><option value="">All roles</option>{["meghala", "district", "state", "admin"].map((r) => <option key={r} value={r}>{ADMIN_ROLE_LABELS[r] || r}</option>)}</select></div>
+      )}
       <div className="adm-table-wrap"><table className="adm-table"><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Area</th><th>Last sign-in</th><th></th></tr></thead><tbody>
         {(data?.accounts || []).map((a) => (
-          <tr key={a.id}><td><strong>{a.display_name}</strong>{!a.is_active && <> <Pill tone="red">disabled</Pill></>}{a.link_group && <><br /><small>linked: {a.link_group}</small></>}</td><td>{a.login_id}</td><td>{a.role}</td><td>{[a.meghala, a.district].filter(Boolean).join(", ") || "All Kerala"}</td><td>{fmtDate(a.last_login_at)}</td>
-            <td><div className="ks-row-gap" style={{ flexWrap: "wrap" }}><Btn onClick={() => reset(a)}>Reset password</Btn><Btn onClick={() => link(a)}>Link</Btn>{a.id !== me.accountId && <Btn onClick={() => patch(a, { is_active: !a.is_active }, a.is_active ? "Account disabled." : "Account enabled.")}>{a.is_active ? "Disable" : "Enable"}</Btn>}</div></td></tr>
+          <tr key={a.id}>
+            <td>
+              <strong>{a.display_name}</strong>
+              {a.ksma_no ? <> <Pill tone="blue">#{a.ksma_no}</Pill></> : !a.member_id ? <> <Pill tone="slate">standalone</Pill></> : null}
+              {!a.is_active && <> <Pill tone="red">disabled</Pill></>}
+              {a.link_group && <><br /><small>linked: {a.link_group}</small></>}
+            </td>
+            <td>{a.login_id}</td>
+            <td>{ADMIN_ROLE_LABELS[a.role] || a.role}</td>
+            <td>{[a.meghala, a.district].filter(Boolean).join(", ") || "All Kerala"}</td>
+            <td>{fmtDate(a.last_login_at)}</td>
+            <td>
+              <div className="ks-row-gap" style={{ flexWrap: "wrap" }}>
+                {a.member_id && a.id !== me.accountId && !(myRole === "state" && a.role === "admin") && (
+                  <Btn onClick={() => revoke(a)}>Remove admin</Btn>
+                )}
+                {isTop && <Btn onClick={() => reset(a)}>Reset password</Btn>}
+                {isTop && !a.member_id && <Btn onClick={() => link(a)}>Link</Btn>}
+                {isTop && a.id !== me.accountId && !(myRole === "state" && a.role === "admin") && (
+                  <Btn onClick={() => patch(a, { is_active: !a.is_active }, a.is_active ? "Account disabled." : "Account enabled.")}>{a.is_active ? "Disable" : "Enable"}</Btn>
+                )}
+              </div>
+            </td>
+          </tr>
         ))}
+        {data && (data.accounts || []).length === 0 && (
+          <tr><td colSpan={6}>No committee admins assigned yet. Click <strong>+ Assign member as admin</strong> to assign a member.</td></tr>
+        )}
       </tbody></table></div>
-      {add && (
-        <Modal title="New committee login" onClose={() => setAdd(false)}>
+      {assignOpen && (
+        <Modal title="Assign member as committee admin" onClose={() => setAssignOpen(false)} wide>
+          <form onSubmit={submitAssign}>
+            <Err>{modalErr}</Err>
+            <Field label="1. Find active KSMA member (by name, KSMA number, or phone)">
+              <input
+                placeholder="Type member name, KSMA no., or phone…"
+                value={mq}
+                onChange={(e) => setMq(e.target.value)}
+                autoFocus
+              />
+            </Field>
+            <div style={{ maxHeight: 220, overflowY: "auto", border: "1px solid #d5e0ec", borderRadius: 10, marginBottom: 14, background: "#f8fafc" }}>
+              {candBusy && <div style={{ padding: 10, fontSize: 13, color: "#526478" }}>Searching members…</div>}
+              {!candBusy && candidates.length === 0 && <div style={{ padding: 10, fontSize: 13, color: "#526478" }}>No active members match your search.</div>}
+              {candidates.map((m) => {
+                const isPicked = picked?.id === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => selectCandidate(m)}
+                    style={{
+                      display: "flex", width: "100%", textAlign: "left", justifyContent: "space-between", alignItems: "center",
+                      gap: 10, padding: "9px 12px", border: 0, borderBottom: "1px solid #e6edf5", cursor: "pointer",
+                      background: isPicked ? "#e0ecfa" : "transparent",
+                    }}
+                  >
+                    <span>
+                      <strong>{m.full_name}</strong> {m.ksma_no ? <small style={{ color: "#165999" }}>#{m.ksma_no}</small> : null}
+                      <br />
+                      <small style={{ color: "#526478" }}>{m.meghala}, {m.district} · {m.phone || "no phone"}</small>
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: isPicked ? "#0d3d73" : "#526478" }}>
+                      {isPicked ? "Selected ✓" : "Select"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {picked && (
+              <div className="ks-directory-note" style={{ marginBottom: 12 }}>
+                Selected: <strong>{picked.full_name}</strong> (#{picked.ksma_no}) — will keep their existing phone/KSMA login &amp; password.
+              </div>
+            )}
+            <div className="adm-grid2">
+              <Field label="2. Admin role">
+                <select
+                  value={af.role}
+                  disabled={myRole === "district"}
+                  onChange={(e) => setAf({ ...af, role: e.target.value })}
+                >
+                  <option value="meghala">Meghala admin</option>
+                  {isTop && <option value="district">District admin</option>}
+                  {isTop && <option value="state">State admin</option>}
+                  {myRole === "admin" && <option value="admin">System administrator</option>}
+                </select>
+              </Field>
+              {["district", "meghala"].includes(af.role) && (
+                <Field label="3. District">
+                  <select
+                    value={af.district}
+                    disabled={myRole === "district"}
+                    onChange={(e) => setAf({ ...af, district: e.target.value, meghala: chapters.find((c) => c.district === e.target.value)?.meghala || "" })}
+                  >
+                    {districts.map((d) => <option key={d}>{d}</option>)}
+                  </select>
+                </Field>
+              )}
+              {af.role === "meghala" && (
+                <Field label="4. Meghala">
+                  <select value={af.meghala} onChange={(e) => setAf({ ...af, meghala: e.target.value })}>
+                    {chapters.filter((c) => c.district === af.district).map((c) => <option key={c.meghala}>{c.meghala}</option>)}
+                  </select>
+                </Field>
+              )}
+            </div>
+            <Btn kind="primary" small={false} type="submit">Assign admin role</Btn>
+          </form>
+        </Modal>
+      )}
+      {isTop && add && (
+        <Modal title="New standalone committee login" onClose={() => setAdd(false)}>
           <form onSubmit={create}>
             <Err>{modalErr}</Err>
             <div className="adm-grid2">

@@ -29,7 +29,7 @@ const SECTIONS = [
   { group: "Website & system", items: [
     { id: "content", label: "Website content", roles: ["admin", "state"], el: () => <WebsiteContent /> },
     { id: "settings", label: "Fee & settings", roles: ["admin", "state"], el: () => <Settings /> },
-    { id: "accounts", label: "Committee logins", roles: ["admin", "state"], el: () => <Accounts /> },
+    { id: "accounts", label: "Committee admins", roles: ["admin", "state", "district"], el: () => <Accounts /> },
     { id: "areas", label: "Districts & Meghalas", roles: ["admin", "state"], el: () => <Areas /> },
     { id: "import", label: "Import roster", roles: ["admin"], el: () => <ImportRoster /> },
     { id: "audit", label: "Audit log", roles: ["admin", "state"], el: () => <AuditLog /> },
@@ -60,6 +60,11 @@ export default function Admin() {
           <div className="ks-portal-hero ks-no-print" style={{ marginBottom: 18 }}>
             <div className="ks-portal-hero-left"><div><div className="ks-portal-badges"><span className="ks-portal-role">KSMA CONSOLE</span></div><h1>{currentUser.name}</h1><p>{roleName}</p></div></div>
             <div className="ks-portal-hero-actions">
+              {currentUser.memberId && (
+                <Link to="/portal" className="ks-btn ks-btn-white ks-btn-sm">
+                  My Member Portal
+                </Link>
+              )}
               {(currentUser.linked || []).map((a) => <button key={a.id} type="button" className="ks-btn ks-btn-white ks-btn-sm" onClick={async () => { const u = await switchAccount(a.id); if (u) navigate(u.role === "member" ? "/portal" : "/admin"); }}>Switch to {a.role === "member" ? "member" : a.role} account</button>)}
               <button type="button" className="ks-btn ks-btn-dark-ghost ks-btn-sm" onClick={async () => { await logout(); navigate("/login"); }}>Log out</button>
             </div>

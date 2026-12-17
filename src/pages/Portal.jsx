@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   ArrowLeftRight,
   Award,
@@ -193,7 +193,8 @@ export default function Portal({ lang = "en" }) {
   } = usePortal();
   const navigate = useNavigate();
 
-  const isMember = currentUser?.role === "member";
+  const isMember = !!currentUser?.memberId;
+  const hasConsole = currentUser?.apiRole && currentUser.apiRole !== "member";
   const [tab, setTab] = useState("dash");
   const [profileSaved, setProfileSaved] = useState(false);
   const [profileDraft, setProfileDraft] = useState(null);
@@ -437,6 +438,12 @@ export default function Portal({ lang = "en" }) {
             </div>
 
             <div className="ks-portal-hero-actions">
+              {hasConsole && (
+                <Link to="/admin" className="ks-btn ks-btn-white ks-btn-sm">
+                  <ShieldCheck size={13} />{" "}
+                  {tx(lang, "Open Admin Console", "അഡ്മിൻ കൺസോൾ തുറക്കുക", "நிர்வாகக் கட்டுப்பாட்டகம்")}
+                </Link>
+              )}
               {(currentUser.linked || []).map((acc) => (
                 <button key={acc.id} type="button" className="ks-btn ks-btn-white ks-btn-sm"
                   onClick={async () => { const u = await switchAccount(acc.id); if (u) navigate(u.role === "member" ? "/portal" : "/admin"); }}>

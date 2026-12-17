@@ -136,7 +136,7 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
 
           <div className="ks-nav-actions">
             <Link
-              to={currentUser ? "/portal" : "/login"}
+              to={currentUser ? (currentUser.apiRole !== "member" ? "/admin" : "/portal") : "/login"}
               className="ks-nav-login"
               onClick={() => setMobileOpen(false)}
             >

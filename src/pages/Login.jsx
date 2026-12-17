@@ -22,7 +22,7 @@ export default function Login({ lang = "en" }) {
       setError(res.error);
       return;
     }
-    navigate("/portal");
+    navigate(res.user?.apiRole && res.user.apiRole !== "member" ? "/admin" : "/portal");
   };
 
   return (

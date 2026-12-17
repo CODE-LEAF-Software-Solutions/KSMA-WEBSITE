@@ -100,15 +100,80 @@ export const adminRoutes = [
     return json({ ok: true });
   }],
 
-  // ---- Committee / staff accounts
+  // ---- Committee / staff accounts & direct member role assignments
   ["GET", "/api/admin/accounts", async ({ env, actor, url }) => {
-    requireRole(actor, TOP);
+    requireRole(actor, ["district", "state", "admin"]);
     const role = url.searchParams.get("role"); const q = (url.searchParams.get("q") || "").trim();
-    const where = ["role<>'member'"]; const params = [];
-    if (role) { where.push("role=?"); params.push(role); }
-    if (q) { where.push("(display_name LIKE ? OR login_id LIKE ? OR district LIKE ? OR meghala LIKE ?)"); params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`); }
-    const rows = (await env.DB.prepare(`SELECT id,login_id,role,district,meghala,display_name,is_active,must_change_password,link_group,last_login_at,member_id,created_at FROM accounts WHERE ${where.join(" AND ")} ORDER BY role,district,meghala,display_name LIMIT 500`).bind(...params).all()).results;
+    const where = ["a.role<>'member'"]; const params = [];
+    if (actor.role === "district") {
+      where.push("a.role='meghala'", "a.district=?");
+      params.push(actor.district);
+    } else if (role) {
+      where.push("a.role=?");
+      params.push(role);
+    }
+    if (q) {
+      where.push("(a.display_name LIKE ? OR a.login_id LIKE ? OR a.district LIKE ? OR a.meghala LIKE ? OR m.ksma_no LIKE ?)");
+      params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
+    }
+    const rows = (await env.DB.prepare(`SELECT a.id,a.login_id,a.role,a.district,a.meghala,a.display_name,a.is_active,a.must_change_password,a.link_group,a.last_login_at,a.member_id,a.created_at,m.ksma_no,m.full_name AS member_name
+      FROM accounts a LEFT JOIN members m ON m.id=a.member_id
+      WHERE ${where.join(" AND ")} ORDER BY a.role,a.district,a.meghala,a.display_name LIMIT 500`).bind(...params).all()).results;
     return json({ accounts: rows });
+  }],
+  ["POST", "/api/admin/assign-role", async ({ env, actor, body }) => {
+    requireRole(actor, ["district", "state", "admin"]);
+    const d = (await body()) || {};
+    const role = String(d.role || "");
+    if (!["meghala", "district", "state", "admin"].includes(role)) bad("Choose a valid committee role.");
+    if (role === "admin" && actor.role !== "admin") bad("Only a system administrator can assign an administrator role.", 403);
+    if (actor.role === "district" && role !== "meghala") bad("District committees can only assign Meghala admins.", 403);
+    const m = await env.DB.prepare("SELECT * FROM members WHERE id=?").bind(String(d.memberId || "")).first();
+    if (!m) bad("Member not found.", 404);
+    if (m.status !== "active") bad("Only active members can be assigned as committee admins.", 409);
+    if (actor.role === "district" && m.district !== actor.district) bad("You can assign only members in your district.", 403);
+
+    let targetDistrict = role === "state" || role === "admin" ? null : (clean(d.district, 60) || m.district);
+    let targetMeghala = role === "meghala" ? (clean(d.meghala, 60) || m.meghala) : null;
+    if (actor.role === "district" && targetDistrict !== actor.district) bad("You can assign admins only for your own district.", 403);
+    if (role === "district") {
+      const c = await env.DB.prepare("SELECT district FROM chapters WHERE level='district' AND lower(district)=lower(?)").bind(targetDistrict).first();
+      if (!c) bad("Choose a recognized district.");
+      targetDistrict = c.district;
+    } else if (role === "meghala") {
+      const c = await env.DB.prepare("SELECT district,name FROM chapters WHERE level='meghala' AND is_active=1 AND lower(district)=lower(?) AND lower(name)=lower(?)").bind(targetDistrict, targetMeghala).first();
+      if (!c) bad("Choose a recognized district and Meghala.");
+      targetDistrict = c.district;
+      targetMeghala = c.name;
+    }
+
+    const acc = await env.DB.prepare("SELECT * FROM accounts WHERE member_id=?").bind(m.id).first();
+    if (!acc) bad("This member does not have a login yet. Create their login first.", 409);
+    if (acc.id === actor.id) bad("You cannot change your own admin role.", 409);
+    if (acc.role === "admin" && actor.role !== "admin") bad("Only a system administrator can change an administrator account.", 403);
+    if (!acc.is_active) bad("This member's login is disabled.", 409);
+
+    await env.DB.prepare("UPDATE accounts SET role=?,district=?,meghala=?,display_name=? WHERE id=?")
+      .bind(role, targetDistrict, targetMeghala, m.full_name || acc.display_name, acc.id).run();
+    await audit(env, actor, "member_role_assigned", "account", acc.id, { memberId: m.id, role, district: targetDistrict, meghala: targetMeghala });
+    return json({ ok: true, id: acc.id, loginId: acc.login_id, memberName: m.full_name, role, district: targetDistrict, meghala: targetMeghala });
+  }],
+  ["POST", "/api/admin/accounts/:id/revoke", async ({ env, actor, params }) => {
+    requireRole(actor, ["district", "state", "admin"]);
+    const a = await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(params.id).first();
+    if (!a) bad("Account not found.", 404);
+    if (a.id === actor.id) bad("You cannot remove your own admin role.", 409);
+    if (!a.member_id) bad("Standalone staff accounts cannot be reverted to a member role. Use Disable instead.", 409);
+    if (a.role === "member") bad("This account already has a member-only role.", 409);
+    if (a.role === "admin" && actor.role !== "admin") bad("Only a system administrator can change an administrator account.", 403);
+    if (actor.role === "district" && (a.role !== "meghala" || a.district !== actor.district)) bad("You can manage only Meghala admins in your district.", 403);
+    const m = await env.DB.prepare("SELECT district,meghala FROM members WHERE id=?").bind(a.member_id).first();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE accounts SET role='member',district=?,meghala=? WHERE id=?").bind(m?.district || null, m?.meghala || null, a.id),
+      env.DB.prepare("DELETE FROM sessions WHERE account_id=?").bind(a.id),
+    ]);
+    await audit(env, actor, "member_role_revoked", "account", a.id, { memberId: a.member_id, previousRole: a.role });
+    return json({ ok: true });
   }],
   ["POST", "/api/admin/accounts", async ({ env, actor, body }) => {
     requireRole(actor, TOP);
