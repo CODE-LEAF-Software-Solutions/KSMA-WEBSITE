@@ -1,5 +1,5 @@
 import {
-  audit, bad, checkPasswordStrength, clean, getSettings, json, normalizeLoginId, normalizedPhone, passwordHash, randomCode, requireRole, tempPassword, todayIST, uuid,
+  audit, bad, checkPasswordStrength, clean, getSettings, isTop, json, normalizeLoginId, normalizedPhone, passwordHash, randomCode, requireRole, tempPassword, todayIST, uuid,
 } from "./lib.js";
 
 // Which website sections an administrator can edit from the console. The value is stored as JSON and
@@ -100,23 +100,53 @@ export const adminRoutes = [
     return json({ ok: true });
   }],
 
+  // ---- Default safety committee logins (Admin / State Admin ONLY)
+  ["GET", "/api/admin/default-accounts", async ({ env, actor, url }) => {
+    requireRole(actor, TOP, "Only Admin or State Admin can view default committee credentials.");
+    const role = (url.searchParams.get("role") || "").trim();
+    const district = (url.searchParams.get("district") || "").trim();
+    const q = (url.searchParams.get("q") || "").trim();
+    const where = []; const params = [];
+    if (["state", "district", "meghala"].includes(role)) { where.push("d.role=?"); params.push(role); }
+    if (district) { where.push("d.district=?"); params.push(district); }
+    if (q) {
+      where.push("(d.login_id LIKE ? OR d.district LIKE ? OR d.meghala LIKE ? OR a.display_name LIKE ?)");
+      params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
+    }
+    const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const rows = (await env.DB.prepare(`SELECT d.account_id AS id,d.role,d.district,d.meghala,d.login_id,d.initial_password,d.password_changed_at,d.created_at,a.display_name,a.is_active,a.last_login_at
+      FROM default_committee_accounts d JOIN accounts a ON a.id=d.account_id ${w}
+      ORDER BY CASE d.role WHEN 'state' THEN 0 WHEN 'district' THEN 1 ELSE 2 END, d.district, d.meghala LIMIT 500`).bind(...params).all()).results;
+    return json({ accounts: rows });
+  }],
+
   // ---- Committee / staff accounts & direct member role assignments
   ["GET", "/api/admin/accounts", async ({ env, actor, url }) => {
     requireRole(actor, ["district", "state", "admin"]);
     const role = url.searchParams.get("role"); const q = (url.searchParams.get("q") || "").trim();
+    const includeDefaults = isTop(actor) && url.searchParams.get("includeDefaults") === "1";
     const where = ["a.role<>'member'"]; const params = [];
+    if (!includeDefaults) {
+      where.push("NOT EXISTS (SELECT 1 FROM default_committee_accounts d WHERE d.account_id=a.id)");
+    }
     if (actor.role === "district") {
-      where.push("a.role='meghala'", "a.district=?");
+      // District admins see only member-assigned Meghala admins in their own district, never usernames/defaults.
+      where.push("a.role='meghala'", "a.district=?", "a.member_id IS NOT NULL");
       params.push(actor.district);
     } else if (role) {
       where.push("a.role=?");
       params.push(role);
     }
     if (q) {
-      where.push("(a.display_name LIKE ? OR a.login_id LIKE ? OR a.district LIKE ? OR a.meghala LIKE ? OR m.ksma_no LIKE ?)");
-      params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
+      if (isTop(actor)) {
+        where.push("(a.display_name LIKE ? OR a.login_id LIKE ? OR a.district LIKE ? OR a.meghala LIKE ? OR m.ksma_no LIKE ?)");
+        params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
+      } else {
+        where.push("(a.display_name LIKE ? OR a.meghala LIKE ? OR m.ksma_no LIKE ?)");
+        params.push(`%${q}%`, `%${q}%`, `%${q}%`);
+      }
     }
-    const rows = (await env.DB.prepare(`SELECT a.id,a.login_id,a.role,a.district,a.meghala,a.display_name,a.is_active,a.must_change_password,a.link_group,a.last_login_at,a.member_id,a.created_at,m.ksma_no,m.full_name AS member_name
+    const rows = (await env.DB.prepare(`SELECT a.id,${isTop(actor) ? "a.login_id" : "NULL AS login_id"},a.role,a.district,a.meghala,a.display_name,a.is_active,${isTop(actor) ? "a.must_change_password" : "NULL AS must_change_password"},a.link_group,a.last_login_at,a.member_id,a.created_at,m.ksma_no,m.full_name AS member_name
       FROM accounts a LEFT JOIN members m ON m.id=a.member_id
       WHERE ${where.join(" AND ")} ORDER BY a.role,a.district,a.meghala,a.display_name LIMIT 500`).bind(...params).all()).results;
     return json({ accounts: rows });
@@ -156,7 +186,7 @@ export const adminRoutes = [
     await env.DB.prepare("UPDATE accounts SET role=?,district=?,meghala=?,display_name=? WHERE id=?")
       .bind(role, targetDistrict, targetMeghala, m.full_name || acc.display_name, acc.id).run();
     await audit(env, actor, "member_role_assigned", "account", acc.id, { memberId: m.id, role, district: targetDistrict, meghala: targetMeghala });
-    return json({ ok: true, id: acc.id, loginId: acc.login_id, memberName: m.full_name, role, district: targetDistrict, meghala: targetMeghala });
+    return json({ ok: true, id: acc.id, loginId: isTop(actor) ? acc.login_id : null, memberName: m.full_name, role, district: targetDistrict, meghala: targetMeghala });
   }],
   ["POST", "/api/admin/accounts/:id/revoke", async ({ env, actor, params }) => {
     requireRole(actor, ["district", "state", "admin"]);
@@ -241,8 +271,10 @@ export const adminRoutes = [
     if (!a) bad("Account not found.", 404);
     if (a.role === "admin" && actor.role !== "admin") bad("Only a system administrator can reset an administrator.", 403);
     const temp = tempPassword();
+    const isDefault = await env.DB.prepare("SELECT 1 FROM default_committee_accounts WHERE account_id=?").bind(a.id).first();
     await env.DB.batch([
-      env.DB.prepare("UPDATE accounts SET password_hash=?,must_change_password=1 WHERE id=?").bind(await passwordHash(temp), a.id),
+      env.DB.prepare("UPDATE accounts SET password_hash=?,must_change_password=? WHERE id=?").bind(await passwordHash(temp), isDefault ? 0 : 1, a.id),
+      env.DB.prepare("UPDATE default_committee_accounts SET initial_password=?,password_changed_at=NULL WHERE account_id=?").bind(temp, a.id),
       env.DB.prepare("DELETE FROM sessions WHERE account_id=?").bind(a.id),
     ]);
     await audit(env, actor, "password_reset", "account", a.id);

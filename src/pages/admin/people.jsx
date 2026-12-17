@@ -5,15 +5,17 @@ import { Btn, Card, Credentials, Err, Field, fmtDate, Modal, Ok, Pager, PhotoThu
 
 const TOP = ["admin", "state"];
 const stageOf = { meghala: "pending_meghala", district: "pending_district", state: "pending_state" };
+const ROLE_BADGE_MAP = { meghala: "Meghala admin", district: "District admin", state: "State admin", admin: "System admin" };
 
 // ---------------------------------------------------------------- Member detail / actions
 export function MemberDetail({ id, onClose, onChanged }) {
   const { currentUser: me, chapters } = usePortal();
   const role = me.apiRole;
+  const isTop = TOP.includes(role);
   const { data, error, reload } = useLoad(`/api/members/${id}`);
   const [msg, setMsg] = useState({ err: "", ok: "" });
   const [creds, setCreds] = useState(null);
-  const [mode, setMode] = useState("");           // '', edit, decide, pay, remove
+  const [mode, setMode] = useState("");           // '', edit, decide, pay, role, remove
   const [form, setForm] = useState({});
   const m = data?.member;
   const done = async (ok = "Saved.") => { setMsg({ err: "", ok }); setMode(""); await reload(); onChanged?.(); };
@@ -24,15 +26,25 @@ export function MemberDetail({ id, onClose, onChanged }) {
   const payable = m.status === "fee_pending" || ["unconfirmed", "expiring", "expired"].includes(m.membership_state);
   const districts = [...new Set(chapters.map((c) => c.district))];
   const acc = data?.account;
-  const canManageRole = ["admin", "state", "district"].includes(role) && m.status === "active" && acc?.id && acc.id !== me.accountId && !(role === "state" && acc.role === "admin") && !(role === "district" && ["district", "state", "admin"].includes(acc.role));
-  const ROLE_BADGE_MAP = { meghala: "Meghala admin", district: "District admin", state: "State admin", admin: "System admin" };
+  const canManageRole = ["admin", "state", "district"].includes(role)
+    && m.status === "active"
+    && (!acc?.id || (acc.id !== me.accountId && !(role === "state" && acc.role === "admin") && !(role === "district" && ["district", "state", "admin"].includes(acc.role))));
   const startAssignRole = () => {
     setForm({
-      role: acc?.role && acc.role !== "member" ? acc.role : (role === "district" ? "meghala" : "district"),
+      role: acc?.role && acc.role !== "member" ? acc.role : "meghala",
       district: (role === "district" ? me.district : (acc?.district || m.district)),
       meghala: acc?.meghala || m.meghala,
     });
     setMode("role");
+  };
+  const submitRole = async () => {
+    if (!acc?.id) return;
+    if (form.role === "member") {
+      if (acc.role === "member") { setMode(""); return; }
+      await run(() => api(`/api/admin/accounts/${acc.id}/revoke`, { method: "POST", body: {} }), "Admin role removed (back to member).");
+      return;
+    }
+    await run(() => api("/api/admin/assign-role", { method: "POST", body: { memberId: m.id, role: form.role, district: form.district, meghala: form.meghala } }), "Committee admin role updated.");
   };
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const startEdit = () => { setForm({ name: m.full_name, business: m.business_name || "", businessType: m.business_type || "bt5", mobile: m.phone || "", email: m.email || "", dateOfBirth: m.date_of_birth || "", homeAddress: m.home_address || "", businessAddress: m.business_address || "", district: m.district, meghala: m.meghala, subscriptionExpiry: m.subscription_expiry || "", ksmaNo: m.ksma_no || "" }); setMode("edit"); };
@@ -57,7 +69,18 @@ export function MemberDetail({ id, onClose, onChanged }) {
             <dt>Business address</dt><dd>{m.business_address || "—"}</dd>
             <dt>Registered</dt><dd>{fmtDate(m.registered_at)} ({m.source})</dd>
             <dt>Valid until</dt><dd>{fmtDate(m.subscription_expiry)}</dd>
-            <dt>Login</dt><dd>{data.account ? `${data.account.login_id}${data.account.must_change_password ? " (temporary password not changed yet)" : ""}${data.account.last_login_at ? ` · last in ${fmtDate(data.account.last_login_at)}` : ""}` : "No login yet"}{acc?.role && acc.role !== "member" ? <> <Pill tone="blue">{ROLE_BADGE_MAP[acc.role] || acc.role}{acc.district ? ` · ${[acc.meghala, acc.district].filter(Boolean).join(", ")}` : ""}</Pill></> : null}</dd>
+            <dt>Admin role</dt>
+            <dd>
+              {acc?.role && acc.role !== "member"
+                ? <Pill tone="blue">{ROLE_BADGE_MAP[acc.role] || acc.role}{acc.district ? ` · ${[acc.meghala, acc.district].filter(Boolean).join(", ")}` : " · All Kerala"}</Pill>
+                : "Member (standard)"}
+            </dd>
+            {isTop && (
+              <>
+                <dt>Login ID</dt>
+                <dd>{acc?.login_id ? `${acc.login_id}${acc.must_change_password ? " (temporary password not changed yet)" : ""}${acc.last_login_at ? ` · last in ${fmtDate(acc.last_login_at)}` : ""}` : "No login yet"}</dd>
+              </>
+            )}
           </dl>
         </div>
       </div>
@@ -66,9 +89,9 @@ export function MemberDetail({ id, onClose, onChanged }) {
         {canDecide && <Btn kind="primary" onClick={() => { setForm({ note: "" }); setMode("decide"); }}>Review application</Btn>}
         <Btn onClick={startEdit}>Edit details</Btn>
         {payable && <Btn onClick={() => { setForm({ mode: "online", reference: "" }); setMode("pay"); }}>Update / Record payment</Btn>}
-        {canManageRole && <Btn onClick={startAssignRole}>{acc.role === "member" ? "Assign admin role" : "Change / remove admin role"}</Btn>}
-        {data.account ? <Btn onClick={() => run(async () => setCreds(await api(`/api/members/${m.id}/reset-password`, { method: "POST", body: {} })), "Password reset.")}>Reset password</Btn>
-          : <Btn onClick={() => run(async () => setCreds(await api(`/api/members/${m.id}/account`, { method: "POST", body: {} })), "Login created.")}>Create login</Btn>}
+        {canManageRole && <Btn kind={acc?.role && acc.role !== "member" ? "outline" : "primary"} onClick={startAssignRole}>{acc?.role && acc.role !== "member" ? "Change / remove admin role" : "Set as admin"}</Btn>}
+        {isTop && (acc ? <Btn onClick={() => run(async () => setCreds(await api(`/api/members/${m.id}/reset-password`, { method: "POST", body: {} })), "Password reset.")}>Reset password</Btn>
+          : <Btn onClick={() => run(async () => setCreds(await api(`/api/members/${m.id}/account`, { method: "POST", body: {} })), "Login created.")}>Create login</Btn>)}
         {m.status === "active" && <Btn onClick={() => { setForm({ kind: "temporary", reason: "" }); setMode("remove"); }}>Request removal</Btn>}
         {["suspended", "removed"].includes(m.status) && <Btn onClick={() => { setForm({ kind: "restore", reason: "" }); setMode("remove"); }}>Request restore</Btn>}
       </div>
@@ -117,36 +140,58 @@ export function MemberDetail({ id, onClose, onChanged }) {
         </Card>
       )}
       {mode === "role" && (
-        <Card title="Assign committee admin role (uses existing member login & password)">
-          <div className="adm-grid2">
-            <Field label="Admin role">
-              <select value={form.role} disabled={role === "district"} onChange={set("role")}>
-                <option value="meghala">Meghala admin</option>
-                {TOP.includes(role) && <option value="district">District admin</option>}
-                {TOP.includes(role) && <option value="state">State admin</option>}
-                {role === "admin" && <option value="admin">System administrator</option>}
-              </select>
-            </Field>
-            {["district", "meghala"].includes(form.role) && (
-              <Field label="District">
-                <select value={form.district} disabled={role === "district"} onChange={(e) => setForm({ ...form, district: e.target.value, meghala: chapters.find((c) => c.district === e.target.value)?.meghala || "" })}>
-                  {districts.map((d) => <option key={d}>{d}</option>)}
-                </select>
-              </Field>
-            )}
-            {form.role === "meghala" && (
-              <Field label="Meghala">
-                <select value={form.meghala} onChange={set("meghala")}>
-                  {chapters.filter((c) => c.district === form.district).map((c) => <option key={c.meghala}>{c.meghala}</option>)}
-                </select>
-              </Field>
-            )}
-          </div>
-          <p style={{ fontSize: 13, color: "#526478" }}>They will see this admin console automatically when logging in with their phone/KSMA number ({acc.login_id}) and existing password.</p>
-          <div className="ks-row-gap">
-            <Btn kind="primary" onClick={() => run(() => api("/api/admin/assign-role", { method: "POST", body: { memberId: m.id, role: form.role, district: form.district, meghala: form.meghala } }), "Committee admin role updated.")}>Assign role</Btn>
-            {acc.role !== "member" && <Btn onClick={() => run(() => api(`/api/admin/accounts/${acc.id}/revoke`, { method: "POST", body: {} }), "Admin role removed (back to member).")}>Remove admin role</Btn>}
-          </div>
+        <Card title="Set committee admin role (uses existing member login & password)">
+          {!acc?.id ? (
+            <>
+              <p style={{ fontSize: 13.5, color: "#526478", marginTop: 0 }}>
+                {isTop
+                  ? "This active member does not have a login account yet. Create their login first, then set their committee role."
+                  : "This active member does not have a login account yet. Ask Admin or State Admin to create their login first before assigning a Meghala admin role."}
+              </p>
+              {isTop && (
+                <Btn kind="primary" onClick={() => run(async () => setCreds(await api(`/api/members/${m.id}/account`, { method: "POST", body: {} })), "Login created. Open 'Set as admin' again to choose their role.")}>Create login now</Btn>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="adm-grid2">
+                <Field label="Admin role">
+                  <select value={form.role} onChange={set("role")}>
+                    <option value="member">Member (no admin access)</option>
+                    <option value="meghala">Meghala admin</option>
+                    {isTop && <option value="district">District admin</option>}
+                    {isTop && <option value="state">State admin</option>}
+                    {role === "admin" && <option value="admin">System administrator</option>}
+                  </select>
+                </Field>
+                {["district", "meghala"].includes(form.role) && (
+                  <Field label="District">
+                    <select value={form.district} disabled={role === "district"} onChange={(e) => setForm({ ...form, district: e.target.value, meghala: chapters.find((c) => c.district === e.target.value)?.meghala || "" })}>
+                      {districts.map((d) => <option key={d}>{d}</option>)}
+                    </select>
+                  </Field>
+                )}
+                {form.role === "meghala" && (
+                  <Field label="Meghala">
+                    <select value={form.meghala} onChange={set("meghala")}>
+                      {chapters.filter((c) => c.district === form.district).map((c) => <option key={c.meghala}>{c.meghala}</option>)}
+                    </select>
+                  </Field>
+                )}
+              </div>
+              <p style={{ fontSize: 13, color: "#526478" }}>
+                {isTop
+                  ? `They will see the selected admin console automatically when logging in with their existing Login ID (${acc.login_id}) and password.`
+                  : "They will see the Meghala admin console automatically when logging in with their existing member phone/KSMA number and password."}
+              </p>
+              <div className="ks-row-gap">
+                <Btn kind="primary" onClick={submitRole}>Save role</Btn>
+                {acc.role !== "member" && form.role !== "member" && (
+                  <Btn onClick={() => run(() => api(`/api/admin/accounts/${acc.id}/revoke`, { method: "POST", body: {} }), "Admin role removed (back to member).")}>Remove admin role</Btn>
+                )}
+              </div>
+            </>
+          )}
         </Card>
       )}
       {mode === "remove" && (
@@ -182,19 +227,20 @@ export function MemberDetail({ id, onClose, onChanged }) {
 export function MembersList({ preset = {}, title = "Members", showFilters = true }) {
   const { currentUser: me, chapters } = usePortal();
   const [q, setQ] = useState(""); const [page, setPage] = useState(1);
-  const [f, setF] = useState({ status: "", ms: "", district: "", meghala: "", ...preset });
+  const [f, setF] = useState({ status: "", ms: "", district: "", meghala: "", role: "", ...preset });
   const [open, setOpen] = useState(null); const [reg, setReg] = useState(false); const [bulk, setBulk] = useState(false);
   const qs = useMemo(() => { const p = new URLSearchParams({ page, pageSize: 25 }); if (q) p.set("q", q); for (const [k, v] of Object.entries(f)) if (v) p.set(k, v); return p.toString(); }, [q, page, f]);
   const [debounced, setDebounced] = useState(qs);
   useEffect(() => { const t = setTimeout(() => setDebounced(qs), 250); return () => clearTimeout(t); }, [qs]);
   const { data, error, loading, reload } = useLoad(`/api/members?${debounced}`);
   const role = me.apiRole;
+  const isTop = TOP.includes(role);
   const districts = [...new Set(chapters.map((c) => c.district))];
   const upd = (k) => (e) => { setPage(1); setF({ ...f, [k]: e.target.value, ...(k === "district" ? { meghala: "" } : {}) }); };
   return (
     <Card title={title} actions={<>
       <Btn onClick={() => downloadCsv(`/api/members/export?${debounced}`, "ksma-members.csv").catch((e) => alert(e.message))}>Export CSV</Btn>
-      <Btn onClick={() => setBulk(true)}>Create logins</Btn>
+      {isTop && <Btn onClick={() => setBulk(true)}>Create logins</Btn>}
       <Btn kind="primary" onClick={() => setReg(true)}>+ Register a member</Btn>
     </>}>
       {showFilters && (
@@ -202,6 +248,15 @@ export function MembersList({ preset = {}, title = "Members", showFilters = true
           <input placeholder="Search name, phone, business, KSMA no." value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} />
           <select value={f.status} onChange={upd("status")}><option value="">All statuses</option>{Object.entries(STATE_LABEL).filter(([k]) => k !== "application").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <select value={f.ms} onChange={upd("ms")}><option value="">Any validity</option><option value="valid">Valid</option><option value="expiring">Renewal due soon</option><option value="expired">Expired</option><option value="unconfirmed">Unconfirmed</option></select>
+          {["admin", "state", "district"].includes(role) && (
+            <select value={f.role || ""} onChange={upd("role")}>
+              <option value="">All roles</option>
+              <option value="committee">All committee admins</option>
+              <option value="meghala">Meghala admin</option>
+              {isTop && <option value="district">District admin</option>}
+              {isTop && <option value="state">State admin</option>}
+            </select>
+          )}
           {!["meghala", "district"].includes(role) && <select value={f.district} onChange={upd("district")}><option value="">All districts</option>{districts.map((d) => <option key={d}>{d}</option>)}</select>}
           {role !== "meghala" && <select value={f.meghala} onChange={upd("meghala")}><option value="">All Meghalas</option>{chapters.filter((c) => !f.district && role === "district" ? c.district === me.district : c.district === (f.district || c.district)).map((c) => <option key={c.district + c.meghala}>{c.meghala}</option>)}</select>}
           <select value={f.source || ""} onChange={upd("source")}><option value="">Any source</option><option value="application">Online application</option><option value="assisted">Assisted</option><option value="vendor_csv">Imported roster</option></select>
@@ -209,12 +264,19 @@ export function MembersList({ preset = {}, title = "Members", showFilters = true
       )}
       <Err>{error}</Err>
       <div className="adm-table-wrap" style={{ opacity: loading ? 0.6 : 1 }}>
-        <table className="adm-table"><thead><tr><th></th><th>Name</th><th>KSMA no.</th><th>Meghala / District</th><th>Phone</th><th>Status</th><th>Valid until</th></tr></thead>
+        <table className="adm-table"><thead><tr><th></th><th>Name</th><th>KSMA no.</th><th>Meghala / District</th><th>Phone</th><th>Status / Role</th><th>Valid until</th></tr></thead>
           <tbody>
             {(data?.members || []).map((m) => (
               <tr key={m.id} onClick={() => setOpen(m.id)} style={{ cursor: "pointer" }}>
                 <td><PhotoThumb m={m} /></td><td><strong>{m.full_name}</strong><br /><small>{m.business_name}</small></td><td>{m.ksma_no || "—"}</td>
-                <td>{m.meghala}<br /><small>{m.district}</small></td><td>{m.phone}</td><td><StatePill m={m} /></td><td>{fmtDate(m.subscription_expiry)}</td>
+                <td>{m.meghala}<br /><small>{m.district}</small></td><td>{m.phone}</td>
+                <td>
+                  <StatePill m={m} />
+                  {m.account_role && m.account_role !== "member" && (
+                    <div style={{ marginTop: 4 }}><Pill tone="blue">{ROLE_BADGE_MAP[m.account_role] || m.account_role}</Pill></div>
+                  )}
+                </td>
+                <td>{fmtDate(m.subscription_expiry)}</td>
               </tr>
             ))}
             {data && data.members.length === 0 && <tr><td colSpan={7}>No members match.</td></tr>}
@@ -230,9 +292,10 @@ export function MembersList({ preset = {}, title = "Members", showFilters = true
 
 function AssistedRegister({ onClose, onDone }) {
   const { currentUser: me, chapters } = usePortal(); const role = me.apiRole;
+  const isTop = TOP.includes(role);
   const districts = [...new Set(chapters.map((c) => c.district))];
   const d0 = role === "meghala" || role === "district" ? me.district : districts[0];
-  const [f, setF] = useState({ name: "", mobile: "", business: "", businessType: "bt5", district: d0, meghala: role === "meghala" ? me.meghala : chapters.find((c) => c.district === d0)?.meghala, homeAddress: "", businessAddress: "", dateOfBirth: "", email: "", allowSharedPhone: false, createLogin: true });
+  const [f, setF] = useState({ name: "", mobile: "", business: "", businessType: "bt5", district: d0, meghala: role === "meghala" ? me.meghala : chapters.find((c) => c.district === d0)?.meghala, homeAddress: "", businessAddress: "", dateOfBirth: "", email: "", allowSharedPhone: false, createLogin: isTop });
   const [err, setErr] = useState(""); const [creds, setCreds] = useState(null); const [photo, setPhoto] = useState(null); const [dups, setDups] = useState([]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
@@ -263,7 +326,7 @@ function AssistedRegister({ onClose, onDone }) {
         <Field label="Business address"><input value={f.businessAddress} onChange={set("businessAddress")} /></Field>
         <Field label="Photo"><input type="file" accept="image/*" capture="user" onChange={(e) => setPhoto(e.target.files?.[0] || null)} /></Field>
         <label className="ks-check-row"><input type="checkbox" checked={f.allowSharedPhone} onChange={(e) => setF({ ...f, allowSharedPhone: e.target.checked })} /><span>This phone is shared with another member (family / office)</span></label>
-        <label className="ks-check-row"><input type="checkbox" checked={f.createLogin} onChange={(e) => setF({ ...f, createLogin: e.target.checked })} /><span>Create a login for the member now</span></label>
+        {isTop && <label className="ks-check-row"><input type="checkbox" checked={f.createLogin} onChange={(e) => setF({ ...f, createLogin: e.target.checked })} /><span>Create a login for the member now</span></label>}
         <p style={{ fontSize: 13, color: "#526478" }}>Registering in person counts as your level’s approval; the application moves on to the next level.</p>
         <Btn kind="primary" small={false} type="submit">Register</Btn>
       </form>

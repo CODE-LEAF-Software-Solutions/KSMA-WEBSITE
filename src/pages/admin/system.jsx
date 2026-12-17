@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../../data/api";
+import { api, saveTextFile } from "../../data/api";
 import { usePortal } from "../../data/portalStore";
 import { buildRoster } from "../../../shared/roster.js";
 import { Btn, Card, Credentials, Err, Field, fmtDate, Modal, Ok, Pager, Pill, useLoad } from "./ui";
@@ -107,7 +107,9 @@ export function Accounts() {
       const areaText = r.role === "state" || r.role === "admin" ? "All Kerala" : [r.meghala, r.district].filter(Boolean).join(", ");
       setMsg({
         err: "",
-        ok: `Assigned ${r.memberName} as ${ADMIN_ROLE_LABELS[r.role] || r.role} (${areaText}). They can sign in using their existing login (${r.loginId}) and member password.`,
+        ok: r.loginId
+          ? `Assigned ${r.memberName} as ${ADMIN_ROLE_LABELS[r.role] || r.role} (${areaText}). They can sign in using their existing login (${r.loginId}) and member password.`
+          : `Assigned ${r.memberName} as ${ADMIN_ROLE_LABELS[r.role] || r.role} (${areaText}). They can sign in using their existing member phone/KSMA login and password.`,
       });
       setAssignOpen(false);
       reload();
@@ -160,7 +162,7 @@ export function Accounts() {
       {isTop && (
         <div className="adm-filters"><input placeholder="Search name, phone, KSMA no., district…" value={q} onChange={(e) => setQ(e.target.value)} /><select value={role} onChange={(e) => setRole(e.target.value)}><option value="">All roles</option>{["meghala", "district", "state", "admin"].map((r) => <option key={r} value={r}>{ADMIN_ROLE_LABELS[r] || r}</option>)}</select></div>
       )}
-      <div className="adm-table-wrap"><table className="adm-table"><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Area</th><th>Last sign-in</th><th></th></tr></thead><tbody>
+      <div className="adm-table-wrap"><table className="adm-table"><thead><tr><th>Name</th>{isTop && <th>Login ID</th>}<th>Role</th><th>Area</th><th>Last sign-in</th><th></th></tr></thead><tbody>
         {(data?.accounts || []).map((a) => (
           <tr key={a.id}>
             <td>
@@ -169,7 +171,7 @@ export function Accounts() {
               {!a.is_active && <> <Pill tone="red">disabled</Pill></>}
               {a.link_group && <><br /><small>linked: {a.link_group}</small></>}
             </td>
-            <td>{a.login_id}</td>
+            {isTop && <td>{a.login_id}</td>}
             <td>{ADMIN_ROLE_LABELS[a.role] || a.role}</td>
             <td>{[a.meghala, a.district].filter(Boolean).join(", ") || "All Kerala"}</td>
             <td>{fmtDate(a.last_login_at)}</td>
@@ -188,7 +190,7 @@ export function Accounts() {
           </tr>
         ))}
         {data && (data.accounts || []).length === 0 && (
-          <tr><td colSpan={6}>No committee admins assigned yet. Click <strong>+ Assign member as admin</strong> to assign a member.</td></tr>
+          <tr><td colSpan={isTop ? 6 : 5}>No committee admins assigned yet. Click <strong>+ Assign member as admin</strong> to assign a member.</td></tr>
         )}
       </tbody></table></div>
       {assignOpen && (
@@ -293,6 +295,120 @@ export function Accounts() {
         </Modal>
       )}
       <Credentials creds={creds} onClose={() => setCreds(null)} />
+    </Card>
+  );
+}
+
+export function DefaultSafetyLogins() {
+  const { chapters, currentUser: me } = usePortal();
+  const isTop = me?.apiRole === "admin" || me?.apiRole === "state";
+  const [roleFilter, setRoleFilter] = useState("");
+  const [districtFilter, setDistrictFilter] = useState("");
+  const [q, setQ] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [revealed, setRevealed] = useState({});
+  const [msg, setMsg] = useState({ err: "", ok: "" });
+  const qs = new URLSearchParams({
+    ...(roleFilter ? { role: roleFilter } : {}),
+    ...(districtFilter ? { district: districtFilter } : {}),
+    ...(q.trim() ? { q: q.trim() } : {}),
+  }).toString();
+  const { data, error, reload } = useLoad(isTop ? `/api/admin/default-accounts${qs ? `?${qs}` : ""}` : null);
+  if (!isTop) return null;
+  const districts = [...new Set(chapters.map((c) => c.district))];
+  const rows = data?.accounts || [];
+
+  const resetPw = async (a) => {
+    if (!confirm(`Generate a new default password for ${a.login_id}?`)) return;
+    setMsg({ err: "", ok: "" });
+    try {
+      const r = await api(`/api/admin/accounts/${a.id}/reset-password`, { method: "POST", body: {} });
+      setRevealed((prev) => ({ ...prev, [a.id]: true }));
+      setMsg({ err: "", ok: `New password set for ${r.loginId}: ${r.tempPassword}` });
+      reload();
+    } catch (e) {
+      setMsg({ err: e.message, ok: "" });
+    }
+  };
+
+  const downloadCsv = () => {
+    const header = ["Level", "District", "Meghala", "Display Name", "Username (Login ID)", "Password"];
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const body = rows.map((r) => [
+      r.role,
+      r.district || "All Kerala",
+      r.meghala || "",
+      r.display_name || "",
+      r.login_id,
+      r.initial_password || "(changed by user)",
+    ].map(esc).join(","));
+    saveTextFile("ksma-default-safety-logins.csv", "\uFEFF" + [header.map(esc).join(","), ...body].join("\r\n"));
+  };
+
+  return (
+    <Card
+      title="Default safety logins (Admin / State Admin only)"
+      actions={(
+        <div className="ks-row-gap">
+          <Btn onClick={() => setShowAll((v) => !v)}>{showAll ? "Hide passwords" : "Show all passwords"}</Btn>
+          {rows.length > 0 && <Btn kind="primary" onClick={downloadCsv}>Download CSV</Btn>}
+        </div>
+      )}
+    >
+      <div className="ks-directory-note" style={{ marginBottom: 12 }}>
+        Backup safety logins created for Kerala State, all Districts, and all Meghalas. Usernames and passwords in this section are strictly hidden from District, Meghala, and Member accounts.
+      </div>
+      <Err>{error || msg.err}</Err><Ok>{msg.ok}</Ok>
+      <div className="adm-filters">
+        <input placeholder="Search district, Meghala, username…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+          <option value="">All levels</option>
+          <option value="state">State admin</option>
+          <option value="district">District admins</option>
+          <option value="meghala">Meghala admins</option>
+        </select>
+        <select value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)}>
+          <option value="">All districts</option>
+          {districts.map((d) => <option key={d}>{d}</option>)}
+        </select>
+      </div>
+      <div className="adm-table-wrap">
+        <table className="adm-table">
+          <thead><tr><th>Level</th><th>Area</th><th>Username (Login ID)</th><th>Password</th><th>Last sign-in</th><th></th></tr></thead>
+          <tbody>
+            {rows.map((a) => {
+              const visible = showAll || !!revealed[a.id];
+              return (
+                <tr key={a.id}>
+                  <td><Pill tone={a.role === "state" ? "green" : a.role === "district" ? "blue" : "slate"}>{ADMIN_ROLE_LABELS[a.role] || a.role}</Pill></td>
+                  <td>{[a.meghala, a.district].filter(Boolean).join(", ") || "All Kerala"}</td>
+                  <td><code>{a.login_id}</code></td>
+                  <td>
+                    {a.initial_password ? (
+                      <span className="ks-row-gap" style={{ alignItems: "center" }}>
+                        <code>{visible ? a.initial_password : "••••••••••••"}</code>
+                        <Btn onClick={() => setRevealed((p) => ({ ...p, [a.id]: !p[a.id] }))}>{visible ? "Hide" : "Show"}</Btn>
+                      </span>
+                    ) : (
+                      <small style={{ color: "#6b7d92" }}>Changed by user</small>
+                    )}
+                  </td>
+                  <td>{fmtDate(a.last_login_at)}</td>
+                  <td>
+                    <div className="ks-row-gap">
+                      {a.initial_password && (
+                        <Btn onClick={() => navigator.clipboard?.writeText(`KSMA ${ADMIN_ROLE_LABELS[a.role]} Login\nLogin ID: ${a.login_id}\nPassword: ${a.initial_password}`)}>Copy</Btn>
+                      )}
+                      <Btn onClick={() => resetPw(a)}>Reset</Btn>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {data && rows.length === 0 && <tr><td colSpan={6}>No default safety accounts match this filter.</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </Card>
   );
 }

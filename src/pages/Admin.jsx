@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { usePortal } from "../data/portalStore";
 import ChangePassword from "../components/ChangePassword";
-import { AuditLog, Accounts, Areas, ImportRoster, Settings } from "./admin/system";
+import { AuditLog, Accounts, Areas, DefaultSafetyLogins, ImportRoster, Settings } from "./admin/system";
 import { WebsiteContent, MediaPicker } from "./admin/cms";
 import { Approvals, DueList, MembersList, Payments, Removals, Unconfirmed } from "./admin/people";
 import { Dashboard, Enquiries, Messages, Notices, Reports } from "./admin/comms";
@@ -29,7 +29,7 @@ const SECTIONS = [
   { group: "Website & system", items: [
     { id: "content", label: "Website content", roles: ["admin", "state"], el: () => <WebsiteContent /> },
     { id: "settings", label: "Fee & settings", roles: ["admin", "state"], el: () => <Settings /> },
-    { id: "accounts", label: "Committee admins", roles: ["admin", "state", "district"], el: () => <Accounts /> },
+    { id: "accounts", label: "Committee admins", roles: ["admin", "state", "district"], el: () => <><Accounts /><DefaultSafetyLogins /></> },
     { id: "areas", label: "Districts & Meghalas", roles: ["admin", "state"], el: () => <Areas /> },
     { id: "import", label: "Import roster", roles: ["admin"], el: () => <ImportRoster /> },
     { id: "audit", label: "Audit log", roles: ["admin", "state"], el: () => <AuditLog /> },

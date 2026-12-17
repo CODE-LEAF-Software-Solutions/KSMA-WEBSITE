@@ -5,33 +5,36 @@ import {
 } from "./lib.js";
 import { buildUser } from "./public.js";
 
-const LIST_COLS = "id,ksma_no,full_name,business_name,business_type,phone,email,district,meghala,status,status_note,subscription_status,subscription_expiry,photo_key,source,registered_at,assisted_by";
+const LIST_COLS = "m.id,m.ksma_no,m.full_name,m.business_name,m.business_type,m.phone,m.email,m.district,m.meghala,m.status,m.status_note,m.subscription_status,m.subscription_expiry,m.photo_key,m.source,m.registered_at,m.assisted_by,a.role AS account_role,a.district AS account_district,a.meghala AS account_meghala";
 const like = (s) => `%${String(s).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 async function listMembers(actor, url, env) {
   const s = await getSettings(env);
   const today = todayIST(); const soon = addDays(today, s.due_warning_days);
   const where = []; const params = [];
-  const scope = scopeSql(actor);
+  const scope = scopeSql(actor, "m");
   if (scope.sql) { where.push(scope.sql); params.push(...scope.params); }
   const q = (url.searchParams.get("q") || "").trim();
   if (q) {
     const digits = q.replace(/\D/g, "");
-    const parts = ["full_name LIKE ? ESCAPE '\\'", "business_name LIKE ? ESCAPE '\\'", "ksma_no LIKE ? ESCAPE '\\'"]; const vals = [like(q), like(q), like(q)];
-    if (digits.length >= 3) { parts.push("phone_normalized LIKE ? ESCAPE '\\'"); vals.push(like(digits)); }
+    const parts = ["m.full_name LIKE ? ESCAPE '\\'", "m.business_name LIKE ? ESCAPE '\\'", "m.ksma_no LIKE ? ESCAPE '\\'"]; const vals = [like(q), like(q), like(q)];
+    if (digits.length >= 3) { parts.push("m.phone_normalized LIKE ? ESCAPE '\\'"); vals.push(like(digits)); }
     where.push(`(${parts.join(" OR ")})`); params.push(...vals);
   }
-  for (const [param, col] of [["status", "status"], ["district", "district"], ["meghala", "meghala"], ["source", "source"]]) {
+  for (const [param, col] of [["status", "m.status"], ["district", "m.district"], ["meghala", "m.meghala"], ["source", "m.source"]]) {
     const v = url.searchParams.get(param); if (v) { where.push(`${col}=?`); params.push(v); }
   }
+  const roleFilter = url.searchParams.get("role");
+  if (roleFilter === "committee") where.push("a.role IN ('meghala','district','state','admin')");
+  else if (["member", "meghala", "district", "state", "admin"].includes(roleFilter)) { where.push("a.role=?"); params.push(roleFilter); }
   const ms = url.searchParams.get("ms");
-  if (ms === "unconfirmed") where.push("status='active' AND subscription_expiry IS NULL");
-  else if (ms === "expired") { where.push("status='active' AND subscription_expiry < ?"); params.push(today); }
-  else if (ms === "expiring") { where.push("status='active' AND subscription_expiry >= ? AND subscription_expiry <= ?"); params.push(today, soon); }
-  else if (ms === "valid") { where.push("status='active' AND subscription_expiry > ?"); params.push(soon); }
-  if (url.searchParams.get("due") === "1") { where.push("status='active' AND subscription_expiry IS NOT NULL AND subscription_expiry <= ?"); params.push(soon); }
-  if (url.searchParams.get("nophoto") === "1") where.push("photo_key IS NULL");
-  const sort = { name: "full_name", expiry: "subscription_expiry IS NULL, subscription_expiry", recent: "created_at DESC", no: "CAST(ksma_no AS INTEGER)" }[url.searchParams.get("sort")] || "full_name";
+  if (ms === "unconfirmed") where.push("m.status='active' AND m.subscription_expiry IS NULL");
+  else if (ms === "expired") { where.push("m.status='active' AND m.subscription_expiry < ?"); params.push(today); }
+  else if (ms === "expiring") { where.push("m.status='active' AND m.subscription_expiry >= ? AND m.subscription_expiry <= ?"); params.push(today, soon); }
+  else if (ms === "valid") { where.push("m.status='active' AND m.subscription_expiry > ?"); params.push(soon); }
+  if (url.searchParams.get("due") === "1") { where.push("m.status='active' AND m.subscription_expiry IS NOT NULL AND m.subscription_expiry <= ?"); params.push(soon); }
+  if (url.searchParams.get("nophoto") === "1") where.push("m.photo_key IS NULL");
+  const sort = { name: "m.full_name", expiry: "m.subscription_expiry IS NULL, m.subscription_expiry", recent: "m.created_at DESC", no: "CAST(m.ksma_no AS INTEGER)" }[url.searchParams.get("sort")] || "m.full_name";
   return { where: where.length ? `WHERE ${where.join(" AND ")}` : "", params, sort, s, today };
 }
 const dto = (m, s, today) => ({ ...m, membership_state: membershipState(m, today, s.due_warning_days) });
@@ -155,6 +158,7 @@ export const memberRoutes = [
     if (data.next === data.current) bad("Choose a new password different from the current one.");
     await env.DB.batch([
       env.DB.prepare("UPDATE accounts SET password_hash=?,must_change_password=0 WHERE id=?").bind(await passwordHash(data.next), actor.id),
+      env.DB.prepare("UPDATE default_committee_accounts SET initial_password=NULL,password_changed_at=datetime('now') WHERE account_id=?").bind(actor.id),
       env.DB.prepare("DELETE FROM sessions WHERE account_id=?").bind(actor.id),
     ]);
     await audit(env, actor, "password_changed", "account", actor.id);
@@ -177,15 +181,15 @@ export const memberRoutes = [
     const f = await listMembers(actor, url, env);
     const page = Math.max(1, Number(url.searchParams.get("page") || 1));
     const size = Math.min(100, Math.max(5, Number(url.searchParams.get("pageSize") || 25)));
-    const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM members ${f.where}`).bind(...f.params).first()).n;
-    const rows = (await env.DB.prepare(`SELECT ${LIST_COLS} FROM members ${f.where} ORDER BY ${f.sort}, id LIMIT ? OFFSET ?`).bind(...f.params, size, (page - 1) * size).all()).results;
+    const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM members m LEFT JOIN accounts a ON a.member_id=m.id ${f.where}`).bind(...f.params).first()).n;
+    const rows = (await env.DB.prepare(`SELECT ${LIST_COLS} FROM members m LEFT JOIN accounts a ON a.member_id=m.id ${f.where} ORDER BY ${f.sort}, m.id LIMIT ? OFFSET ?`).bind(...f.params, size, (page - 1) * size).all()).results;
     return json({ members: rows.map((m) => dto(m, f.s, f.today)), total, page, pageSize: size, pages: Math.max(1, Math.ceil(total / size)) });
   }],
 
   ["GET", "/api/members/export", async ({ env, actor, url }) => {
     requireRole(actor, ["meghala", "district", "state", "admin"]);
     const f = await listMembers(actor, url, env);
-    const rows = (await env.DB.prepare(`SELECT ${LIST_COLS} FROM members ${f.where} ORDER BY ${f.sort}, id LIMIT 10000`).bind(...f.params).all()).results;
+    const rows = (await env.DB.prepare(`SELECT ${LIST_COLS} FROM members m LEFT JOIN accounts a ON a.member_id=m.id ${f.where} ORDER BY ${f.sort}, m.id LIMIT 10000`).bind(...f.params).all()).results;
     const header = ["KSMA No", "Name", "Business", "Phone", "Email", "District", "Meghala", "Status", "Membership", "Valid until", "Registered", "Source"];
     const csv = toCsv([header, ...rows.map((m) => { const d = dto(m, f.s, f.today); return [m.ksma_no, m.full_name, m.business_name, m.phone, m.email, m.district, m.meghala, m.status, d.membership_state, m.subscription_expiry, m.registered_at, m.source]; })]);
     await audit(env, actor, "members_exported", "member", null, { rows: rows.length, query: url.search });
@@ -232,12 +236,12 @@ export const memberRoutes = [
     await env.DB.prepare("INSERT INTO approval_logs(member_id,stage,actor_account_id,action,note) VALUES(?,?,?,'approved','Assisted registration by committee')").bind(id, `pending_${actor.role === "admin" ? "state" : actor.role}`, actor.id).run();
     await audit(env, actor, "assisted_registration", "member", id);
     let login = null;
-    if (data.createLogin) { const temp = tempPassword(); const m = await env.DB.prepare("SELECT * FROM members WHERE id=?").bind(id).first(); try { login = { ...(await createMemberAccount(env, actor, m, temp)), tempPassword: temp }; } catch (e) { login = { error: e.message }; } }
+    if (data.createLogin && isTop(actor)) { const temp = tempPassword(); const m = await env.DB.prepare("SELECT * FROM members WHERE id=?").bind(id).first(); try { login = { ...(await createMemberAccount(env, actor, m, temp)), tempPassword: temp }; } catch (e) { login = { error: e.message }; } }
     return json({ ok: true, id, status, login }, 201);
   }],
 
   ["POST", "/api/members/accounts/bulk", async ({ env, actor, body }) => {    // create member logins in batches of 25
-    requireRole(actor, ["meghala", "district", "state", "admin"]);
+    requireRole(actor, ["state", "admin"], "Only Admin or State Admin can generate member login credentials.");
     const data = await body();
     const sc = scopeSql(actor, "m");
     const extra = []; const extraParams = [];
@@ -260,10 +264,13 @@ export const memberRoutes = [
     const m = await getMember(env, actor, params.id); const s = await getSettings(env);
     const logs = (await env.DB.prepare("SELECT l.stage,l.action,l.note,l.created_at,a.display_name,a.role FROM approval_logs l JOIN accounts a ON a.id=l.actor_account_id WHERE l.member_id=? ORDER BY l.id DESC LIMIT 30").bind(m.id).all()).results;
     const pays = (await env.DB.prepare("SELECT id,kind,amount_paise,mode,status,reference,receipt_no,valid_from,valid_to,created_at,verified_at FROM payments WHERE member_id=? ORDER BY created_at DESC LIMIT 20").bind(m.id).all()).results;
-    const account = await env.DB.prepare("SELECT id,login_id,role,district,meghala,must_change_password,is_active,last_login_at FROM accounts WHERE member_id=?").bind(m.id).first();
+    const rawAccount = await env.DB.prepare("SELECT id,login_id,role,district,meghala,must_change_password,is_active,last_login_at FROM accounts WHERE member_id=?").bind(m.id).first();
+    const account = rawAccount && isCommittee(actor)
+      ? (isTop(actor) ? rawAccount : { id: rawAccount.id, login_id: null, role: rawAccount.role, district: rawAccount.district, meghala: rawAccount.meghala, must_change_password: null, is_active: rawAccount.is_active, last_login_at: rawAccount.last_login_at })
+      : null;
     const own = actor.member_id === m.id;
     const { verify_code, ...rest } = m;
-    return json({ member: dto(own ? m : rest, s, todayIST()), logs, payments: pays, account: isCommittee(actor) ? account : null });
+    return json({ member: dto(own ? m : rest, s, todayIST()), logs, payments: pays, account });
   }],
 
   ["PATCH", "/api/members/:id", async ({ env, actor, params, body }) => {
@@ -354,7 +361,7 @@ export const memberRoutes = [
   }],
 
   ["POST", "/api/members/:id/account", async ({ env, actor, params, body }) => {
-    requireRole(actor, ["meghala", "district", "state", "admin"]);
+    requireRole(actor, ["state", "admin"], "Only Admin or State Admin can view or create login credentials.");
     const m = await getMember(env, actor, params.id);
     const data = (await body()) || {}; const temp = data.password ? String(data.password) : tempPassword();
     if (data.password) checkPasswordStrength(temp);
@@ -362,7 +369,7 @@ export const memberRoutes = [
     return json({ ok: true, loginId, tempPassword: temp }, 201);
   }],
   ["POST", "/api/members/:id/reset-password", async ({ env, actor, params }) => {
-    requireRole(actor, ["meghala", "district", "state", "admin"]);
+    requireRole(actor, ["state", "admin"], "Only Admin or State Admin can reset login passwords.");
     const m = await getMember(env, actor, params.id);
     const acc = await env.DB.prepare("SELECT id,login_id FROM accounts WHERE member_id=?").bind(m.id).first();
     if (!acc) bad("This member has no login yet. Create one first.", 404);

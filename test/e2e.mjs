@@ -106,19 +106,25 @@ await t("imported unconfirmed members: bulk validity (admin/state only)", async 
   assert.equal((await admin.post("/api/admin/members/bulk-validity", { expiry: "2028-03-31", source: "vendor_csv" })).data.updated, 700);
   assert.equal((await stateC.get("/api/members?ms=unconfirmed")).data.total, 0);
 });
-await t("committee creates logins (shared phone falls back to KSMA number); bulk logins", async () => {
+await t("only admin/state can create or reset member logins; shared phone falls back to KSMA number", async () => {
   env.db.exec("UPDATE members SET phone='9811111111', phone_normalized='9811111111' WHERE id IN ('seed-0','seed-1')");
-  const r = await mlC.post("/api/members/seed-1/account"); assert.equal(r.status, 201); assert.equal(r.data.loginId, "S1001");
+  assert.equal((await mlC.post("/api/members/seed-1/account")).status, 403);
+  assert.equal((await distC.post("/api/members/seed-1/account")).status, 403);
+  assert.equal((await mlC.post("/api/members/accounts/bulk", {})).status, 403);
+  assert.equal((await mlC.get("/api/members/seed-1")).data.account, null);
+  const r = await stateC.post("/api/members/seed-1/account"); assert.equal(r.status, 201); assert.equal(r.data.loginId, "S1001");
   const k = await login("S1001", r.data.tempPassword); assert.equal((await k.get("/api/auth/me")).data.user.mustChangePassword, true);
   assert.equal((await ml2C.post("/api/members/seed-3/account")).status, 403);
-  const bulk = await mlC.post("/api/members/accounts/bulk", {}); assert.equal(bulk.status, 200); assert.equal(bulk.data.created.length, 25);
-  const rp = await mlC.post("/api/members/seed-1/reset-password"); assert.equal(rp.status, 200);
+  const bulk = await stateC.post("/api/members/accounts/bulk", {}); assert.equal(bulk.status, 200); assert.equal(bulk.data.created.length, 25);
+  assert.equal((await mlC.post("/api/members/seed-1/reset-password")).status, 403);
+  assert.equal((await distC.post("/api/members/seed-1/reset-password")).status, 403);
+  const rp = await stateC.post("/api/members/seed-1/reset-password"); assert.equal(rp.status, 200);
 });
 await t("expiry date and name edits: committee name edit audited; member cannot self-extend validity", async () => {
   assert.equal((await mlC.patch("/api/members/seed-1", { name: "Seed One Corrected" })).status, 200);
   assert.equal((await mlC.patch("/api/members/seed-1", { subscriptionExpiry: "2099-01-01" })).status, 200); // silently ignored (not top)
   assert.equal((await stateC.get("/api/members/seed-1")).data.member.subscription_expiry, "2028-03-31");
-  const k = await login("S1001", (await mlC.post("/api/members/seed-1/reset-password")).data.tempPassword);
+  const k = await login("S1001", (await stateC.post("/api/members/seed-1/reset-password")).data.tempPassword);
   assert.equal((await k.patch("/api/members/seed-1", { subscriptionExpiry: "2099-01-01", businessAddress: "x" })).status, 200);
   assert.equal((await stateC.get("/api/members/seed-1")).data.member.subscription_expiry, "2028-03-31");
 });
@@ -243,15 +249,39 @@ await t("state assigns district/meghala admins from existing members; district a
   assert.equal((await distUser.post("/api/admin/assign-role", { memberId: "m-aluva", role: "meghala", district: "Kottayam", meghala: "Vaikom" })).status, 403);
   const a2 = await distUser.post("/api/admin/assign-role", { memberId: r2.data.reference, role: "meghala", district: "Ernakulam", meghala: "Perumbavoor" });
   assert.equal(a2.status, 200, JSON.stringify(a2.data));
+  assert.equal(a2.data.loginId, null); // district admin does not receive login_id
   const megUser = await login("9812345602", PW);
   assert.equal((await megUser.get("/api/auth/me")).data.user.role, "meghala");
-  // District admin sees only Ernakulam meghala admins & can revoke back to member (keeping member login)
+  // District admin sees only Ernakulam meghala admins with redacted login_id & cannot view default safety accounts
+  assert.equal((await distUser.get("/api/admin/default-accounts")).status, 403);
+  assert.equal((await megUser.get("/api/admin/default-accounts")).status, 403);
+  assert.equal((await distUser.get(`/api/members/${r2.data.reference}`)).data.account.login_id, null);
+  assert.equal((await stateC.get(`/api/members/${r2.data.reference}`)).data.account.login_id, "9812345602");
   const listed = (await distUser.get("/api/admin/accounts")).data.accounts;
   assert.ok(listed.some((x) => x.id === a2.data.id));
-  assert.ok(listed.every((x) => x.role === "meghala" && x.district === "Ernakulam"));
+  assert.ok(listed.every((x) => x.role === "meghala" && x.district === "Ernakulam" && x.login_id === null));
   assert.equal((await distUser.post(`/api/admin/accounts/${a2.data.id}/revoke`, {})).status, 200);
   const megAfter = await login("9812345602", PW);
   assert.equal((await megAfter.get("/api/auth/me")).data.user.role, "member");
+});
+await t("default safety accounts are readable and resettable only by admin and state admin", async () => {
+  const defRes = await admin.post("/api/admin/accounts", { role: "district", mobile: "DIST-TEST-DEF", district: "Ernakulam", displayName: "Ernakulam Default Safety" });
+  assert.equal(defRes.status, 201);
+  env.db.prepare("INSERT INTO default_committee_accounts(account_id,role,district,meghala,login_id,initial_password) VALUES(?,?,?,?,?,?)")
+    .run(defRes.data.id, "district", "Ernakulam", null, defRes.data.loginId, defRes.data.tempPassword);
+  const sList = await stateC.get("/api/admin/default-accounts");
+  assert.equal(sList.status, 200);
+  assert.equal(sList.data.accounts.length, 1);
+  assert.equal(sList.data.accounts[0].initial_password, defRes.data.tempPassword);
+  assert.equal((await distC.get("/api/admin/default-accounts")).status, 403);
+  assert.equal((await mlC.get("/api/admin/default-accounts")).status, 403);
+  const rp = await stateC.post(`/api/admin/accounts/${defRes.data.id}/reset-password`, {});
+  assert.equal(rp.status, 200);
+  const sAfter = await stateC.get("/api/admin/default-accounts");
+  assert.equal(sAfter.data.accounts[0].initial_password, rp.data.tempPassword);
+  const dLogin = await login(defRes.data.loginId, rp.data.tempPassword);
+  assert.equal((await dLogin.post("/api/auth/password", { current: rp.data.tempPassword, next: "NewStrongPass99!" })).status, 200);
+  assert.equal((await stateC.get("/api/admin/default-accounts")).data.accounts[0].initial_password, null);
 });
 await t("cross-origin writes rejected", async () => { const r = await worker.fetch(new Request("https://ksma.test/api/auth/logout", { method: "POST", headers: { origin: "https://evil.example" } }), env); assert.equal(r.status, 403); });
 console.log(`\n${pass} checks passed`);
