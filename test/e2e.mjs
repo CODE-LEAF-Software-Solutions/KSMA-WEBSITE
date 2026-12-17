@@ -196,6 +196,20 @@ await t("CMS content + settings + media", async () => {
   const res = await worker.fetch(new Request(`https://ksma.test${up.data.url}`), env); assert.equal(res.status, 200); assert.match(res.headers.get("cache-control"), /immutable/);
   assert.equal((await stateC.del(`/api/admin/media/${up.data.id}`)).status, 200);
 });
+await t("regional committee members editable by state, district (own district) and meghala (own meghala)", async () => {
+  assert.equal((await mlC.put("/api/admin/regional-committees", { level: "district", district: "Ernakulam", members: [{ name: "X", role: "Pres" }] })).status, 403);
+  assert.equal((await ml2C.put("/api/admin/regional-committees", { level: "meghala", district: "Ernakulam", meghala: "Perumbavoor", members: [{ name: "X", role: "Pres" }] })).status, 403);
+  assert.equal((await distC.put("/api/admin/regional-committees", { level: "district", district: "Kottayam", members: [{ name: "X", role: "Pres" }] })).status, 403);
+  const mlSave = await mlC.put("/api/admin/regional-committees", { level: "meghala", district: "Ernakulam", meghala: "Perumbavoor", members: [{ name: "Rashid P", nameMl: "റാഷിദ് പി", role: "Meghala President", phone: "9895000001" }] });
+  assert.equal(mlSave.status, 200);
+  const distSave = await distC.put("/api/admin/regional-committees", { level: "district", district: "Ernakulam", members: [{ name: "Kareem EKM", role: "District President", phone: "9895000002" }] });
+  assert.equal(distSave.status, 200);
+  const siteAfter = (await c().get("/api/site")).data;
+  assert.equal(siteAfter.content.regionalCommittees.meghalas["Ernakulam::Perumbavoor"][0].name, "Rashid P");
+  assert.equal(siteAfter.content.regionalCommittees.districts.Ernakulam[0].name, "Kareem EKM");
+  assert.equal((await stateC.put("/api/admin/regional-committees", { level: "meghala", district: "Ernakulam", meghala: "Perumbavoor", reset: true })).status, 200);
+  assert.equal((await stateC.put("/api/admin/regional-committees", { level: "district", district: "Ernakulam", reset: true })).status, 200);
+});
 await t("chapter rename cascades; merge moves members", async () => {
   const ch = (await admin.get("/api/admin/chapters")).data.chapters; const a = ch.find((x) => x.name === "Aluva East"), b = ch.find((x) => x.name === "Aluva West");
   env.db.exec("INSERT INTO members(id,full_name,district,meghala,status,source) VALUES('m-aluva','A','Ernakulam','Aluva East','active','vendor_csv')");

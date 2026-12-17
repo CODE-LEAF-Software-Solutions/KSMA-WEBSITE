@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { usePortal } from "../data/portalStore";
 import ChangePassword from "../components/ChangePassword";
 import { AuditLog, Accounts, Areas, DefaultSafetyLogins, ImportRoster, Settings } from "./admin/system";
+import { CommitteeDirectory } from "./admin/committee";
 import { WebsiteContent, MediaPicker } from "./admin/cms";
 import { Approvals, DueList, MembersList, Payments, Removals, Unconfirmed } from "./admin/people";
 import { Dashboard, Enquiries, Messages, Notices, Reports } from "./admin/comms";
@@ -27,6 +28,7 @@ const SECTIONS = [
     { id: "reports", label: "Reports", roles: "all", el: () => <Reports /> },
   ] },
   { group: "Website & system", items: [
+    { id: "committee", label: "Committee directory", roles: "all", el: () => <CommitteeDirectory /> },
     { id: "content", label: "Website content", roles: ["admin", "state"], el: () => <WebsiteContent /> },
     { id: "settings", label: "Fee & settings", roles: ["admin", "state"], el: () => <Settings /> },
     { id: "accounts", label: "Committee admins", roles: ["admin", "state", "district"], el: () => <><Accounts /><DefaultSafetyLogins /></> },

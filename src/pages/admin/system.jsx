@@ -48,6 +48,7 @@ export function Accounts() {
   const { data, error, reload } = useLoad(`/api/admin/accounts?${new URLSearchParams({ ...(q ? { q } : {}), ...(role ? { role } : {}) })}`);
   const [creds, setCreds] = useState(null); const [msg, setMsg] = useState({ err: "", ok: "" }); const [modalErr, setModalErr] = useState("");
   const [add, setAdd] = useState(false);
+  const [editAcc, setEditAcc] = useState(null);
   const [assignOpen, setAssignOpen] = useState(false);
   const [mq, setMq] = useState("");
   const [candidates, setCandidates] = useState([]);
@@ -143,6 +144,33 @@ export function Accounts() {
   const patch = async (a, body, ok) => { try { await api(`/api/admin/accounts/${a.id}`, { method: "PATCH", body }); setMsg({ err: "", ok }); reload(); } catch (e) { setMsg({ err: e.message, ok: "" }); } };
   const reset = async (a) => { if (!confirm(`Reset the password for ${a.display_name || a.login_id}?`)) return; try { setCreds(await api(`/api/admin/accounts/${a.id}/reset-password`, { method: "POST", body: {} })); } catch (e) { setMsg({ err: e.message, ok: "" }); } };
   const link = (a) => { const g = prompt("Link group name (accounts with the same name can switch between each other). Leave empty to unlink:", a.link_group || ""); if (g !== null) patch(a, { linkGroup: g }, "Link updated."); };
+  const openEdit = (a) => {
+    setModalErr("");
+    setMsg({ err: "", ok: "" });
+    const d0 = a.district || districts[0] || "";
+    const m0 = a.meghala || chapters.find((c) => c.district === d0)?.meghala || "";
+    setEditAcc({ id: a.id, role: a.role, displayName: a.display_name || "", district: d0, meghala: m0, origRole: a.role });
+  };
+  const submitEdit = async (e) => {
+    e.preventDefault();
+    setModalErr("");
+    try {
+      await api(`/api/admin/accounts/${editAcc.id}`, {
+        method: "PATCH",
+        body: {
+          displayName: editAcc.displayName,
+          role: editAcc.role,
+          district: ["district", "meghala"].includes(editAcc.role) ? editAcc.district : null,
+          meghala: editAcc.role === "meghala" ? editAcc.meghala : null,
+        },
+      });
+      setMsg({ err: "", ok: "Committee admin updated." });
+      setEditAcc(null);
+      reload();
+    } catch (er) {
+      setModalErr(er.message);
+    }
+  };
   return (
     <Card
       title={myRole === "district" ? `Meghala admins · ${me.district}` : "Committee admins"}
@@ -177,6 +205,9 @@ export function Accounts() {
             <td>{fmtDate(a.last_login_at)}</td>
             <td>
               <div className="ks-row-gap" style={{ flexWrap: "wrap" }}>
+                {(isTop ? !(myRole === "state" && a.role === "admin") : a.role === "meghala" && a.district === me.district) && (
+                  <Btn onClick={() => openEdit(a)}>Edit</Btn>
+                )}
                 {a.member_id && a.id !== me.accountId && !(myRole === "state" && a.role === "admin") && (
                   <Btn onClick={() => revoke(a)}>Remove admin</Btn>
                 )}
@@ -271,6 +302,49 @@ export function Accounts() {
               )}
             </div>
             <Btn kind="primary" small={false} type="submit">Assign admin role</Btn>
+          </form>
+        </Modal>
+      )}
+      {editAcc && (
+        <Modal title="Edit committee admin" onClose={() => setEditAcc(null)}>
+          <form onSubmit={submitEdit}>
+            <Err>{modalErr}</Err>
+            <Field label="Name shown in the system">
+              <input required value={editAcc.displayName} onChange={(e) => setEditAcc({ ...editAcc, displayName: e.target.value })} />
+            </Field>
+            <div className="adm-grid2">
+              <Field label="Role">
+                <select
+                  value={editAcc.role}
+                  disabled={!isTop || editAcc.id === me.accountId}
+                  onChange={(e) => setEditAcc({ ...editAcc, role: e.target.value })}
+                >
+                  <option value="meghala">Meghala admin</option>
+                  {isTop && <option value="district">District admin</option>}
+                  {isTop && <option value="state">State admin</option>}
+                  {myRole === "admin" && <option value="admin">System administrator</option>}
+                </select>
+              </Field>
+              {["district", "meghala"].includes(editAcc.role) && (
+                <Field label="District">
+                  <select
+                    value={editAcc.district}
+                    disabled={!isTop}
+                    onChange={(e) => setEditAcc({ ...editAcc, district: e.target.value, meghala: chapters.find((c) => c.district === e.target.value)?.meghala || "" })}
+                  >
+                    {districts.map((d) => <option key={d}>{d}</option>)}
+                  </select>
+                </Field>
+              )}
+              {editAcc.role === "meghala" && (
+                <Field label="Meghala">
+                  <select value={editAcc.meghala} onChange={(e) => setEditAcc({ ...editAcc, meghala: e.target.value })}>
+                    {chapters.filter((c) => c.district === editAcc.district).map((c) => <option key={c.meghala}>{c.meghala}</option>)}
+                  </select>
+                </Field>
+              )}
+            </div>
+            <Btn kind="primary" small={false} type="submit">Save changes</Btn>
           </form>
         </Modal>
       )}

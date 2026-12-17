@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import {
   ABOUT_KSMA_CONTENT, ACTION_GALLERY, CORE_VALUES, EVENTS_MEETINGS, EXECUTIVE_MEMBERS, FLAGSHIP_DRIVES, HERO_PILLARS, HERO_SECTION, HOME_ACTIVITIES,
-  KSMA_ORG, NOTICES_LIST, OFFICE_BEARERS, PHOTO_GALLERY, STEERING_MEMBERS,
+  KSMA_ORG, NOTICES_LIST, OFFICE_BEARERS, PHOTO_GALLERY, REGIONAL_COMMITTEES, STEERING_MEMBERS,
 } from "./ksmaData";
 import { api } from "./api";
 
@@ -19,6 +19,7 @@ export const SECTIONS = {
   officeBearers: { target: OFFICE_BEARERS, kind: "list", title: "Office bearers (Committee page)" },
   steeringMembers: { target: STEERING_MEMBERS, kind: "list", title: "Steering committee" },
   executiveMembers: { target: EXECUTIVE_MEMBERS, kind: "list", title: "Executive members" },
+  regionalCommittees: { target: REGIONAL_COMMITTEES, kind: "object", title: "District & Meghala committee members" },
   photoGallery: { target: PHOTO_GALLERY, kind: "list", title: "Photo gallery" },
   actionGallery: { target: ACTION_GALLERY, kind: "list", title: "Action gallery (home page)" },
   noticesList: { target: NOTICES_LIST, kind: "list", title: "Legacy sample notices (set to an empty list to hide them; use Notices for real ones)" },

@@ -4,7 +4,7 @@ import {
 
 // Which website sections an administrator can edit from the console. The value is stored as JSON and
 // overlaid onto the built-in defaults by the website, so a missing section simply falls back to the shipped text.
-export const CONTENT_KEYS = ["heroSection", "org", "aboutKsma", "coreValues", "heroPillars", "homeActivities", "flagshipDrives", "eventsMeetings", "officeBearers", "steeringMembers", "executiveMembers", "photoGallery", "actionGallery", "noticesList"];
+export const CONTENT_KEYS = ["heroSection", "org", "aboutKsma", "coreValues", "heroPillars", "homeActivities", "flagshipDrives", "eventsMeetings", "officeBearers", "steeringMembers", "executiveMembers", "regionalCommittees", "photoGallery", "actionGallery", "noticesList"];
 const SETTING_KEYS = { fee_paise: /^\d{3,8}$/, validity_years: /^[1-9]$/, registration_open: /^[01]$/, due_warning_days: /^\d{1,3}$/, ksma_prefix: /^[A-Za-z0-9\/-]{0,12}$/ };
 const TOP = ["state", "admin"];
 
@@ -31,6 +31,79 @@ export const adminRoutes = [
     await env.DB.prepare("DELETE FROM site_content WHERE key=?").bind(params.key).run();
     await audit(env, actor, "content_reset", "content", params.key);
     return json({ ok: true });
+  }],
+  ["PUT", "/api/admin/regional-committees", async ({ env, actor, body }) => {
+    requireRole(actor, ["meghala", "district", "state", "admin"]);
+    const d = (await body()) || {};
+    const level = d.level;
+    if (!["district", "meghala"].includes(level)) bad("Choose district or meghala level.");
+    const district = clean(d.district, 60);
+    const meghala = level === "meghala" ? clean(d.meghala, 60) : null;
+    if (!district) bad("Choose a district.");
+    if (level === "meghala" && !meghala) bad("Choose a Meghala.");
+    if (actor.role === "district" && district !== actor.district) bad("You can edit only committees in your district.", 403);
+    if (actor.role === "meghala" && (level !== "meghala" || district !== actor.district || meghala !== actor.meghala)) bad("You can edit only your Meghala committee.", 403);
+    const ch = level === "district"
+      ? await env.DB.prepare("SELECT district FROM chapters WHERE level='district' AND lower(district)=lower(?)").bind(district).first()
+      : await env.DB.prepare("SELECT district,name FROM chapters WHERE level='meghala' AND lower(district)=lower(?) AND lower(name)=lower(?)").bind(district, meghala).first();
+    if (!ch) bad("Choose a recognized district and Meghala.");
+    const normDist = ch.district;
+    const normMeg = level === "meghala" ? ch.name : null;
+
+    const existingRow = await env.DB.prepare("SELECT value_json FROM site_content WHERE key='regionalCommittees'").first();
+    let store = { districts: {}, meghalas: {} };
+    if (existingRow?.value_json) {
+      try {
+        const parsed = JSON.parse(existingRow.value_json);
+        if (parsed && typeof parsed === "object") {
+          store = {
+            districts: parsed.districts && typeof parsed.districts === "object" ? parsed.districts : {},
+            meghalas: parsed.meghalas && typeof parsed.meghalas === "object" ? parsed.meghalas : {},
+          };
+        }
+      } catch { /* fallback to empty */ }
+    }
+
+    if (d.reset) {
+      if (level === "district") delete store.districts[normDist];
+      else delete store.meghalas[`${normDist}::${normMeg}`];
+    } else {
+      const list = Array.isArray(d.members) ? d.members : null;
+      if (!list || list.length === 0) bad("Add at least one committee member, or use Reset to defaults.");
+      if (list.length > 30) bad("Maximum 30 committee members per chapter.");
+      const safeImage = (v) => {
+        const s = clean(v, 500);
+        if (!s) return "";
+        if (s.startsWith("/images/") || s.startsWith("/media/") || /^https?:\/\//i.test(s)) return s;
+        bad("Member photo must be an uploaded media image or https URL.");
+      };
+      const cleaned = list.map((m, idx) => {
+        const name = clean(m?.name, 120);
+        const role = clean(m?.role, 120);
+        if (!name || !role) bad(`Member #${idx + 1} needs a name and role.`);
+        return {
+          id: clean(m?.id, 64) || `cm-${Date.now()}-${idx + 1}`,
+          name,
+          nameMl: clean(m?.nameMl, 120) || name,
+          nameTa: clean(m?.nameTa, 120) || name,
+          role,
+          roleMl: clean(m?.roleMl, 120) || role,
+          roleTa: clean(m?.roleTa, 120) || role,
+          phone: clean(m?.phone, 24) || "",
+          location: clean(m?.location, 120) || (normMeg ? `${normMeg}, ${normDist}` : normDist),
+          image: safeImage(m?.image),
+        };
+      });
+      if (level === "district") store.districts[normDist] = cleaned;
+      else store.meghalas[`${normDist}::${normMeg}`] = cleaned;
+    }
+
+    const text = JSON.stringify(store);
+    if (text.length > 400000) bad("Regional committees directory exceeds size limit.");
+    await env.DB.prepare(`INSERT INTO site_content(key,value_json,updated_by) VALUES('regionalCommittees',?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_by=excluded.updated_by,updated_at=datetime('now')`)
+      .bind(text, actor.id).run();
+    await audit(env, actor, "regional_committee_updated", "content", normMeg ? `${normDist}::${normMeg}` : normDist, { level, reset: !!d.reset });
+    return json({ ok: true, store });
   }],
 
   // ---- Settings (fee, validity, registration switch ...)
@@ -246,21 +319,53 @@ export const adminRoutes = [
     return json({ ok: true, id, loginId: login, tempPassword: temp, linked: !!existing }, 201);
   }],
   ["PATCH", "/api/admin/accounts/:id", async ({ env, actor, params, body }) => {
-    requireRole(actor, TOP);
+    requireRole(actor, ["district", "state", "admin"]);
     const a = await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(params.id).first();
     if (!a) bad("Account not found.", 404);
+    if (a.role === "member") bad("Use Assign role on the member page for member accounts.", 409);
     if (a.role === "admin" && actor.role !== "admin") bad("Only a system administrator can change an administrator account.", 403);
+    const isDefault = await env.DB.prepare("SELECT 1 FROM default_committee_accounts WHERE account_id=?").bind(a.id).first();
+    if (actor.role === "district") {
+      if (isDefault || !a.member_id || a.role !== "meghala" || a.district !== actor.district) {
+        bad("You can edit only member-assigned Meghala admins in your district.", 403);
+      }
+    }
     const d = (await body()) || {};
     if (d.is_active === false && a.id === actor.id) bad("You cannot deactivate your own account.");
     if (d.is_active === false && a.role === "admin" && (await env.DB.prepare("SELECT COUNT(*) AS n FROM accounts WHERE role='admin' AND is_active=1").first()).n <= 1) bad("At least one active administrator is required.", 409);
+    let nextRole = a.role;
+    if (d.role !== undefined && d.role !== a.role) {
+      if (!["meghala", "district", "state", "admin"].includes(d.role)) bad("Choose a valid role.");
+      if (actor.role === "district") bad("District committees cannot change the role level.", 403);
+      if (d.role === "admin" && actor.role !== "admin") bad("Only a system administrator can assign an administrator role.", 403);
+      if (a.id === actor.id) bad("You cannot change your own role.");
+      nextRole = d.role;
+    }
+    let nextDistrict = nextRole === "state" || nextRole === "admin" ? null : (d.district !== undefined ? clean(d.district, 60) : a.district);
+    let nextMeghala = nextRole === "meghala" ? (d.meghala !== undefined ? clean(d.meghala, 60) : a.meghala) : null;
+    if (actor.role === "district" && nextDistrict !== actor.district) bad("You cannot move an admin outside your district.", 403);
+    if (nextRole === "district") {
+      if (!nextDistrict) bad("Choose a district.");
+      const c = await env.DB.prepare("SELECT district FROM chapters WHERE level='district' AND lower(district)=lower(?)").bind(nextDistrict).first();
+      if (!c) bad("Choose a recognized district.");
+      nextDistrict = c.district;
+    } else if (nextRole === "meghala") {
+      if (!nextDistrict || !nextMeghala) bad("Choose a district and Meghala.");
+      const c = await env.DB.prepare("SELECT district,name FROM chapters WHERE level='meghala' AND lower(district)=lower(?) AND lower(name)=lower(?)").bind(nextDistrict, nextMeghala).first();
+      if (!c) bad("Choose a recognized district and Meghala.");
+      nextDistrict = c.district;
+      nextMeghala = c.name;
+    }
     const next = {
-      display_name: d.displayName !== undefined ? clean(d.displayName, 80) : a.display_name,
-      is_active: d.is_active === undefined ? a.is_active : d.is_active ? 1 : 0,
-      link_group: d.linkGroup !== undefined ? clean(d.linkGroup, 40) : a.link_group,
-      district: d.district !== undefined ? clean(d.district, 60) : a.district,
-      meghala: d.meghala !== undefined ? clean(d.meghala, 60) : a.meghala,
+      display_name: d.displayName !== undefined ? (clean(d.displayName, 80) || a.display_name) : a.display_name,
+      is_active: !isTop(actor) || d.is_active === undefined ? a.is_active : d.is_active ? 1 : 0,
+      link_group: !isTop(actor) || d.linkGroup === undefined ? a.link_group : clean(d.linkGroup, 40),
+      role: nextRole,
+      district: nextDistrict,
+      meghala: nextMeghala,
     };
-    await env.DB.prepare("UPDATE accounts SET display_name=?,is_active=?,link_group=?,district=?,meghala=? WHERE id=?").bind(next.display_name, next.is_active, next.link_group, next.district, next.meghala, a.id).run();
+    await env.DB.prepare("UPDATE accounts SET display_name=?,is_active=?,link_group=?,role=?,district=?,meghala=? WHERE id=?")
+      .bind(next.display_name, next.is_active, next.link_group, next.role, next.district, next.meghala, a.id).run();
     if (!next.is_active) await env.DB.prepare("DELETE FROM sessions WHERE account_id=?").bind(a.id).run();
     await audit(env, actor, "account_updated", "account", a.id, d);
     return json({ ok: true });
@@ -283,7 +388,7 @@ export const adminRoutes = [
 
   // ---- Media library (gallery / programme photos, served publicly at /media/<id>.<ext>)
   ["GET", "/api/admin/media", async ({ env, actor }) => {
-    requireRole(actor, TOP);
+    requireRole(actor, ["meghala", "district", "state", "admin"]);
     return json({ media: (await env.DB.prepare("SELECT id,filename,content_type,size,alt,created_at FROM media ORDER BY created_at DESC LIMIT 300").all()).results.map((m) => ({ ...m, url: `/media/${m.id}.${m.content_type.split("/")[1].replace("jpeg", "jpg")}` })) });
   }],
   ["POST", "/api/admin/media", async ({ env, actor, request, url }) => {

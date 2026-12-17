@@ -4,7 +4,7 @@ import { SECTIONS, getDefault, useSiteContent } from "../../data/siteContent";
 import { Btn, Card, Err, Field, Modal, Ok, useLoad } from "./ui";
 
 // ------------------------------------------------------------ Media library
-export function MediaPicker({ onPick, onClose }) {
+export function MediaPicker({ onPick, onClose, canManage = true }) {
   const { data, error, reload } = useLoad("/api/admin/media");
   const [err, setErr] = useState("");
   const upload = async (e) => {
@@ -16,13 +16,13 @@ export function MediaPicker({ onPick, onClose }) {
   return (
     <Modal title={onPick ? "Choose an image" : "Media library"} onClose={onClose} wide>
       <Err>{error || err}</Err>
-      <label className="ks-btn ks-btn-primary ks-btn-sm" style={{ cursor: "pointer", marginBottom: 12 }}>Upload image (JPG/PNG/WebP, max 8 MB)<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={upload} /></label>
+      {canManage && <label className="ks-btn ks-btn-primary ks-btn-sm" style={{ cursor: "pointer", marginBottom: 12 }}>Upload image (JPG/PNG/WebP, max 8 MB)<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={upload} /></label>}
       <div className="adm-media">
         {(data?.media || []).map((m) => (
           <div key={m.id}>
             <img src={m.url} alt={m.alt || m.filename || ""} title={m.filename} onClick={() => onPick ? onPick(m.url) : navigator.clipboard?.writeText(location.origin + m.url)} />
             {!onPick && <small style={{ display: "block", wordBreak: "break-all" }}>{m.url}</small>}
-            <Btn onClick={() => del(m)}>Delete</Btn>
+            {canManage && <Btn onClick={() => del(m)}>Delete</Btn>}
           </div>
         ))}
       </div>

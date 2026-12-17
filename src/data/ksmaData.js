@@ -860,3 +860,8 @@ export const CORE_VALUES = [
     tone: "sky",
   },
 ];
+
+export const REGIONAL_COMMITTEES = {
+  districts: {},
+  meghalas: {},
+};

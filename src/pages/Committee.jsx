@@ -20,8 +20,8 @@ import {
   STEERING_MEMBERS,
 } from "../data/ksmaData";
 import { PORTAL_AREAS, usePortal } from "../data/portalStore";
+import { useSiteContent } from "../data/siteContent";
 import {
-  KNOWN_UNIT_LEADERS,
   buildUnitShowcase,
   getDistrictRepresentatives,
   getMeghalaRepresentatives,
@@ -32,13 +32,6 @@ import { distName, pickLang, tx } from "../data/translations";
 import "./Pages.css";
 
 const MEGHALA_COUNT = Object.values(PORTAL_AREAS).reduce((sum, list) => sum + list.length, 0);
-
-const STATE_STATS = [
-  { num: "5", label: { en: "State Office Bearers", ml: "സംസ്ഥാന ഭാരവാഹികൾ", ta: "மாநில நிர்வாகிகள்" } },
-  { num: "14", label: { en: "State Steering Committee", ml: "സംസ്ഥാന സ്റ്റിയറിംഗ് കമ്മിറ്റി", ta: "மாநில வழிகாட்டுதல் குழு" } },
-  { num: "28", label: { en: "State Executive Committee", ml: "സംസ്ഥാന എക്സിക്യൂട്ടീവ്", ta: "மாநில செயற்குழு" } },
-  { num: `${MEGHALA_COUNT}`, label: { en: "Meghala Units (14 Districts)", ml: "മേഖലാ യൂണിറ്റുകൾ (14 ജില്ലകൾ)", ta: "மேகலா பிரிவுகள் (14 மாவட்டங்கள்)" } },
-];
 
 function RepresentativeCard({ m, lang, defaultBadge, onSelect }) {
   return (
@@ -80,9 +73,16 @@ function RepresentativeCard({ m, lang, defaultBadge, onSelect }) {
 }
 
 export default function Committee({ lang = "en" }) {
+  useSiteContent();
   const { users } = usePortal();
   const { scope, setDistrict, setMeghala, setLevel } = useScope();
   const unit = buildUnitShowcase(scope, lang, users);
+  const stateStats = [
+    { num: String(OFFICE_BEARERS.length), label: { en: "State Office Bearers", ml: "സംസ്ഥാന ഭാരവാഹികൾ", ta: "மாநில நிர்வாகிகள்" } },
+    { num: String(STEERING_MEMBERS.length), label: { en: "State Steering Committee", ml: "സംസ്ഥാന സ്റ്റിയറിംഗ് കമ്മിറ്റി", ta: "மாநில வழிகாட்டுதல் குழு" } },
+    { num: String(EXECUTIVE_MEMBERS.length), label: { en: "State Executive Committee", ml: "സംസ്ഥാന എക്സിക്യൂട്ടീവ്", ta: "மாநில செயற்குழு" } },
+    { num: `${MEGHALA_COUNT}`, label: { en: "Meghala Units (14 Districts)", ml: "മേഖലാ യൂണിറ്റുകൾ (14 ജില്ലകൾ)", ta: "மேகலா பிரிவுகள் (14 மாவட்டங்கள்)" } },
+  ];
 
   const [openAccordions, setOpenAccordions] = useState({
     steering: scope.level === "state",
@@ -121,11 +121,11 @@ export default function Committee({ lang = "en" }) {
         d.toLowerCase().includes(q) ||
         distName(lang, d).toLowerCase().includes(q);
       const uMatch = units.some((u) => {
-        const known = KNOWN_UNIT_LEADERS[`${d}::${u}`];
+        const rep = getMeghalaRepresentatives(d, u, lang)[0];
         return (
           u.toLowerCase().includes(q) ||
-          known?.name?.toLowerCase().includes(q) ||
-          known?.nameMl?.toLowerCase().includes(q)
+          rep?.name?.toLowerCase().includes(q) ||
+          rep?.nameMl?.toLowerCase().includes(q)
         );
       });
       return dMatch || uMatch;
@@ -159,7 +159,7 @@ export default function Committee({ lang = "en" }) {
 
           <div className="ks-dir-stats">
             {scope.level === "state"
-              ? STATE_STATS.map((s) => (
+              ? stateStats.map((s) => (
                   <div key={s.label.en} className="ks-dir-stat">
                     <span className="ks-dir-icon">
                       <Building2 size={16} />
@@ -598,15 +598,15 @@ export default function Committee({ lang = "en" }) {
                   ) {
                     return true;
                   }
-                  const known = KNOWN_UNIT_LEADERS[`${dist}::${u}`];
+                  const rep = getMeghalaRepresentatives(dist, u, lang)[0];
                   return (
                     u.toLowerCase().includes(q) ||
-                    known?.name?.toLowerCase().includes(q) ||
-                    known?.nameMl?.toLowerCase().includes(q)
+                    rep?.name?.toLowerCase().includes(q) ||
+                    rep?.nameMl?.toLowerCase().includes(q)
                   );
                 });
 
-                const distReps = getDistrictRepresentatives(dist, lang).slice(0, 4);
+                const distReps = getDistrictRepresentatives(dist, lang);
 
                 return (
                   <article key={dist} className="ks-dist-block">
@@ -670,8 +670,8 @@ export default function Committee({ lang = "en" }) {
 
                     <div className="ks-roster-4">
                       {visibleUnits.map((uName) => {
-                        const known = KNOWN_UNIT_LEADERS[`${dist}::${uName}`];
                         const unitRep = getMeghalaRepresentatives(dist, uName, lang)[0];
+                        const namedLeader = !!(unitRep?.isCustom || unitRep?.isKnown);
                         const isActiveUnit =
                           scope.level === "meghala" &&
                           scope.district === dist &&
@@ -684,16 +684,16 @@ export default function Committee({ lang = "en" }) {
                             onClick={() => setMeghala(uName, dist)}
                             title={tx(lang, "Switch website to this Meghala showcase", "ഈ മേഖലാ മോഡിലേക്ക് മാറുക", "இந்த மேகலா நிலைக்கு மாறவும்")}
                           >
-                            <img src={known?.image || unitRep?.image} alt={known?.name || uName} />
+                            <img src={unitRep?.image} alt={unitRep?.name || uName} />
                             <div>
                               <strong>
                                 {uName} {tx(lang, "Meghala", "മേഖല", "மேகலா")}
                               </strong>
                               <small>
-                                {known
-                                  ? lang === "ml" && known.nameMl
-                                    ? known.nameMl
-                                    : known.name
+                                {namedLeader
+                                  ? lang === "ml" && unitRep?.nameMl
+                                    ? unitRep.nameMl
+                                    : unitRep?.name
                                   : lang === "ml"
                                   ? unitRep?.roleMl
                                   : lang === "ta"
@@ -701,8 +701,12 @@ export default function Committee({ lang = "en" }) {
                                   : unitRep?.role}
                               </small>
                               <span>
-                                {known
-                                  ? pickLang(lang, known.role)
+                                {namedLeader
+                                  ? lang === "ml"
+                                    ? unitRep?.roleMl
+                                    : lang === "ta"
+                                    ? unitRep?.roleTa
+                                    : unitRep?.role
                                   : `${distName(lang, dist)} · ${tx(lang, "View Taluk / Unit", "മേഖലാ വിവരങ്ങൾ", "பிரிவு விவரங்கள்")}`}
                               </span>
                             </div>

@@ -8,6 +8,7 @@ import {
   KERALA_DISTRICTS,
   KSMA_ORG,
   OFFICE_BEARERS,
+  REGIONAL_COMMITTEES,
 } from "./ksmaData";
 import { PORTAL_AREAS } from "./portalStore";
 import { distName, pickLang, tx } from "./translations";
@@ -189,9 +190,43 @@ const MEGHALA_ROLE_SLOTS = [
   { key: "mc", en: "Meghala Coordinator", ml: "മേഖലാ കോഓർഡിനേറ്റർ", ta: "மேகலா ஒருங்கிணைப்பாளர்" },
 ];
 
+function normalizeCustomRep(item, idx, fallbackPrefix, badge, defaultLocation, tierLabel, seed) {
+  const name = String(item?.name || "").trim() || `${badge} Representative ${idx + 1}`;
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "KS";
+  return {
+    id: item?.id || `${fallbackPrefix}-custom-${idx + 1}`,
+    name,
+    nameMl: String(item?.nameMl || "").trim() || name,
+    nameTa: String(item?.nameTa || "").trim() || name,
+    initials,
+    role: String(item?.role || "").trim() || "Representative",
+    roleMl: String(item?.roleMl || "").trim() || String(item?.role || "").trim() || "പ്രതിനിധി",
+    roleTa: String(item?.roleTa || "").trim() || String(item?.role || "").trim() || "பிரதிநிதி",
+    badge,
+    location: String(item?.location || "").trim() || defaultLocation,
+    phone: String(item?.phone || "").trim(),
+    image: item?.image || DUMMY_PORTRAITS[(seed + idx) % DUMMY_PORTRAITS.length],
+    tier: tierLabel,
+    isCustom: true,
+  };
+}
+
 export function getDistrictRepresentatives(district, lang = "en") {
   const distLabel = distName(lang, district);
   const seed = hashSeed(district || "Kerala");
+  const customList = REGIONAL_COMMITTEES?.districts?.[district];
+  const tierLabel = tx(lang, "District Representative", "ജില്ലാ പ്രതിനിധി", "மாவட்டப் பிரதிநிதி");
+  if (Array.isArray(customList) && customList.length > 0) {
+    return customList.map((item, idx) =>
+      normalizeCustomRep(item, idx, `dist-${district}`, distLabel, distLabel, tierLabel, seed)
+    );
+  }
   const knownEntry = Object.entries(KNOWN_UNIT_LEADERS).find(([k]) => k.startsWith(`${district}::`));
   const known = knownEntry?.[1] || null;
   const knownUnit = knownEntry?.[0]?.split("::")[1] || district;
@@ -210,7 +245,8 @@ export function getDistrictRepresentatives(district, lang = "en") {
         location: `${knownUnit}, ${distLabel}`,
         phone: known.phone || KSMA_ORG.helpline,
         image: known.image || DUMMY_PORTRAITS[(seed + idx) % DUMMY_PORTRAITS.length],
-        tier: tx(lang, "District Representative", "ജില്ലാ പ്രതിനിധി", "மாவட்டப் பிரதிநிதி"),
+        tier: tierLabel,
+        isKnown: true,
       };
     }
     return {
@@ -230,7 +266,7 @@ export function getDistrictRepresentatives(district, lang = "en") {
       location: distLabel,
       phone: KSMA_ORG.helpline,
       image: DUMMY_PORTRAITS[(seed + idx) % DUMMY_PORTRAITS.length],
-      tier: tx(lang, "District Representative", "ജില്ലാ പ്രതിനിധി", "மாவட்டப் பிரதிநிதி"),
+      tier: tierLabel,
     };
   });
 }
@@ -238,6 +274,13 @@ export function getDistrictRepresentatives(district, lang = "en") {
 export function getMeghalaRepresentatives(district, meghala, lang = "en") {
   const distLabel = distName(lang, district);
   const seed = hashSeed(`${district}::${meghala}`);
+  const customList = REGIONAL_COMMITTEES?.meghalas?.[`${district}::${meghala}`];
+  const tierLabel = tx(lang, "Meghala Representative", "മേഖലാ പ്രതിനിധി", "மேகலா பிரதிநிதி");
+  if (Array.isArray(customList) && customList.length > 0) {
+    return customList.map((item, idx) =>
+      normalizeCustomRep(item, idx, `meg-${district}-${meghala}`, meghala, `${meghala}, ${distLabel}`, tierLabel, seed + 1)
+    );
+  }
   const known = KNOWN_UNIT_LEADERS[`${district}::${meghala}`] || null;
 
   return MEGHALA_ROLE_SLOTS.map((slot, idx) => {
@@ -254,7 +297,8 @@ export function getMeghalaRepresentatives(district, meghala, lang = "en") {
         location: `${meghala}, ${distLabel}`,
         phone: known.phone || KSMA_ORG.helpline,
         image: known.image || DUMMY_PORTRAITS[(seed + idx) % DUMMY_PORTRAITS.length],
-        tier: tx(lang, "Meghala Representative", "മേഖലാ പ്രതിനിധി", "மேகலா பிரதிநிதி"),
+        tier: tierLabel,
+        isKnown: true,
       };
     }
     return {
@@ -274,7 +318,7 @@ export function getMeghalaRepresentatives(district, meghala, lang = "en") {
       location: `${meghala}, ${distLabel}`,
       phone: KSMA_ORG.helpline,
       image: DUMMY_PORTRAITS[(seed + idx + 1) % DUMMY_PORTRAITS.length],
-      tier: tx(lang, "Meghala Representative", "മേഖലാ പ്രതിനിധി", "மேகலா பிரதிநிதி"),
+      tier: tierLabel,
     };
   });
 }
