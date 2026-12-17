@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Lock, Phone, ShieldCheck, UserCheck } from "lucide-react";
+import PasswordInput from "../components/PasswordInput";
 import { usePortal } from "../data/portalStore";
 import { pickLang, tx } from "../data/translations";
 import "./Pages.css";
@@ -80,12 +81,13 @@ export default function Login({ lang = "en" }) {
                     ta: "கடவுச்சொல்",
                   })}
                 </label>
-                <input
+                <PasswordInput
                   required
-                  type="password"
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  showLabel={tx(lang, "Show password", "പാസ്‌വേഡ് കാണിക്കുക", "கடவுச்சொல்லைக் காட்டு")}
+                  hideLabel={tx(lang, "Hide password", "പാസ്‌വേഡ് മറയ്ക്കുക", "கடவுச்சொல்லை மறை")}
                 />
               </div>
 

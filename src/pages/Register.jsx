@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, UserPlus } from "lucide-react";
+import PasswordInput from "../components/PasswordInput";
 import { BUSINESS_TYPES, PORTAL_AREAS, usePortal } from "../data/portalStore";
 import { useScope } from "../data/unitScope";
 import { distName, pickLang, tx } from "../data/translations";
@@ -217,14 +218,15 @@ export default function Register({ lang = "en" }) {
                 </div>
                 <div className="ks-field">
                   <label>{tx(lang, "Password *", "പാസ്‌വേഡ് *", "கடவுச்சொல் *")}</label>
-                  <input
+                  <PasswordInput
                     required
-                    type="password"
                     minLength={10}
                     autoComplete="new-password"
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     placeholder={tx(lang, "Minimum 10 characters", "കുറഞ്ഞത് 10 അക്ഷരങ്ങൾ", "குறைந்தது 10 எழுத்துகள்")}
+                    showLabel={tx(lang, "Show password", "പാസ്‌വേഡ് കാണിക്കുക", "கடவுச்சொல்லைக் காட்டு")}
+                    hideLabel={tx(lang, "Hide password", "പാസ്‌വേഡ് മറയ്ക്കുക", "கடவுச்சொல்லை மறை")}
                   />
                 </div>
               </div>
