@@ -57,16 +57,16 @@ export default function Login({ lang = "en" }) {
               <div className="ks-field">
                 <label>
                   {pickLang(lang, {
-                    en: "Mobile number",
-                    ml: "മൊബൈൽ നമ്പർ",
-                    ta: "மொபைல் எண்",
+                    en: "Mobile number or Login ID",
+                    ml: "മൊബൈൽ നമ്പർ / ലോഗിൻ ഐഡി",
+                    ta: "மொபைல் எண் / உள்நுழைவு ஐடி",
                   })}
                 </label>
                 <input
                   required
                   type="text"
                   autoComplete="username"
-                  placeholder="9000000001 or KSMA number"
+                  placeholder="Phone, KSMA number, or Committee ID"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
                 />
