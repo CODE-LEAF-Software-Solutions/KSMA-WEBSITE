@@ -109,6 +109,23 @@ export default function Gallery({ lang = "en" }) {
             ))}
           </div>
 
+          {scope.level !== "state" && filter === "all" && (
+            <div className="ks-cards-3" style={{ marginBottom: 22 }}>
+              {unit.events.map((ev) => (
+                <article key={ev.id} className="ks-event-card">
+                  <div className="ks-event-media">
+                    <img src={ev.image} alt={pickLang(lang, ev.title)} />
+                    <span className="ks-media-pill left">{pickLang(lang, ev.badge)}</span>
+                  </div>
+                  <div className="ks-event-body">
+                    <h3>{pickLang(lang, ev.title)}</h3>
+                    <p className="ks-event-desc">{pickLang(lang, ev.desc)}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
           <div className="ks-photo-grid">
             {items.map((item, idx) => {
               const Icon = CARD_ICONS[item.icon] || ImageIcon;

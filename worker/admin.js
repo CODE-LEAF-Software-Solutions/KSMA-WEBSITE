@@ -115,17 +115,40 @@ export const adminRoutes = [
     const d = (await body()) || {};
     if (!["meghala", "district", "state", "admin"].includes(d.role)) bad("Choose a role.");
     if (d.role === "admin" && actor.role !== "admin") bad("Only a system administrator can create another administrator.", 403);
-    const login = normalizeLoginId(d.mobile);
-    if (normalizedPhone(d.mobile).length !== 10) bad("Enter a valid 10-digit phone number.");
+    const rawId = String(d.mobile || "").trim();
+    const isPhone = /^[\d\s+\-()]+$/.test(rawId) && normalizedPhone(rawId).length === 10;
+    const isCode = /^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$/.test(rawId.replace(/\s+/g, ""));
+    if (!isPhone && !isCode) bad("Enter a valid 10-digit phone number or login ID (3-32 letters/numbers).");
+    let login = normalizeLoginId(rawId);
     if (["district", "meghala"].includes(d.role) && !d.district) bad("Choose the district.");
     if (d.role === "meghala" && !d.meghala) bad("Choose the Meghala.");
     const temp = d.password ? String(d.password) : tempPassword(); if (d.password) checkPasswordStrength(temp);
-    if (await env.DB.prepare("SELECT 1 FROM accounts WHERE login_id=?").bind(login).first()) bad("An account already uses this phone number.", 409);
+    let linkGroup = clean(d.linkGroup, 40);
+    const existing = await env.DB.prepare("SELECT id,role,display_name,link_group FROM accounts WHERE login_id=?").bind(login).first();
+    if (existing) {
+      if (existing.role === "member" && d.linkMember) {
+        const prefix = { district: "DIST", meghala: "MEGH", state: "STATE", admin: "ADM" }[d.role] || "CMT";
+        let candidate = `${prefix}-${login}`;
+        let suffix = 2;
+        while (await env.DB.prepare("SELECT 1 FROM accounts WHERE login_id=?").bind(candidate).first()) {
+          candidate = `${prefix}-${login}-${suffix++}`;
+        }
+        login = candidate;
+        linkGroup = linkGroup || existing.link_group || clean(`grp-${existing.id.slice(0, 12)}`, 40);
+        if (!existing.link_group) {
+          await env.DB.prepare("UPDATE accounts SET link_group=? WHERE id=?").bind(linkGroup, existing.id).run();
+        }
+      } else if (existing.role === "member") {
+        bad(`Phone ${login} already has a member login (${existing.display_name || login}). Tick "Link to existing member" or enter a custom ID (e.g. DIST-${login}).`, 409);
+      } else {
+        bad("An account already uses this login ID.", 409);
+      }
+    }
     const id = uuid();
     await env.DB.prepare("INSERT INTO accounts(id,member_id,login_id,password_hash,role,district,meghala,display_name,must_change_password,link_group) VALUES(?,?,?,?,?,?,?,?,1,?)")
-      .bind(id, clean(d.memberId, 60), login, await passwordHash(temp), d.role, d.role === "state" || d.role === "admin" ? null : d.district, d.role === "meghala" ? d.meghala : null, clean(d.displayName, 80) || `${d.role} committee`, clean(d.linkGroup, 40)).run();
-    await audit(env, actor, "committee_account_created", "account", id, { role: d.role, district: d.district, meghala: d.meghala });
-    return json({ ok: true, id, loginId: login, tempPassword: temp }, 201);
+      .bind(id, clean(d.memberId, 60), login, await passwordHash(temp), d.role, d.role === "state" || d.role === "admin" ? null : d.district, d.role === "meghala" ? d.meghala : null, clean(d.displayName, 80) || `${d.role} committee`, linkGroup).run();
+    await audit(env, actor, "committee_account_created", "account", id, { role: d.role, district: d.district, meghala: d.meghala, loginId: login });
+    return json({ ok: true, id, loginId: login, tempPassword: temp, linked: !!existing }, 201);
   }],
   ["PATCH", "/api/admin/accounts/:id", async ({ env, actor, params, body }) => {
     requireRole(actor, TOP);

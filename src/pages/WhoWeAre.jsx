@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import {
+  ArrowRight,
   Building2,
   CheckCircle2,
   Eye,
@@ -7,6 +8,7 @@ import {
   Leaf,
   Mail,
   MapPin,
+  Phone,
   Scale,
   ShieldCheck,
   Target,
@@ -151,6 +153,47 @@ export default function WhoWeAre({ lang = "en", onOpenMembership }) {
                 <span>{tx(lang, "Local Yard & Member Support", "പ്രാദേശിക വ്യാപാരി പിന്തുണ", "உள்ளூர் வணிகர் ஆதரவு")}</span>
               </div>
             </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Active Unit Representatives Preview (mirrors selected State / District / Meghala) */}
+      <section className="ks-section" style={{ paddingTop: 36, paddingBottom: 36 }}>
+        <div className="ks-container">
+          <div className="ks-sec-head">
+            <div>
+              <span className="ks-eyebrow green">{unit.unitBadge}</span>
+              <h2 className="ks-h2">
+                {scope.level === "state"
+                  ? tx(lang, "State Committee Representatives", "സംസ്ഥാന കമ്മിറ്റി പ്രതിനിധികൾ", "மாநில குழு பிரதிநிதிகள்")
+                  : tx(lang, `${getUnitDisplayName(scope, lang)} Representatives`, `${getUnitDisplayName(scope, lang)} പ്രതിനിധികൾ`, `${getUnitDisplayName(scope, lang)} பிரதிநிதிகள்`)}
+              </h2>
+            </div>
+            <Link to="/committee" className="ks-btn ks-btn-outline ks-btn-sm">
+              {tx(lang, "Full Committee Directory", "മുഴുവൻ കമ്മിറ്റി പട്ടിക", "முழு குழு பட்டியல்")} <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="ks-committee-5">
+            {unit.bearers.map((m) => (
+              <article key={m.id} className="ks-member-card">
+                <div className="ks-member-photo">
+                  <img src={m.image} alt={m.name} />
+                  <span className="ks-member-badge">{m.badge || unit.unitBadge}</span>
+                </div>
+                <div className="ks-member-info">
+                  <strong>{lang === "ml" && m.nameMl ? m.nameMl : m.name}</strong>
+                  <span>{lang === "ml" ? m.roleMl : lang === "ta" ? m.roleTa : m.role}</span>
+                  <div className="ks-member-foot">
+                    <span><MapPin size={12} /> {m.location}</span>
+                    {m.phone && (
+                      <a href={`tel:+91${m.phone.replace(/\s/g, "")}`} aria-label={`Call ${m.name}`}>
+                        <Phone size={12} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>

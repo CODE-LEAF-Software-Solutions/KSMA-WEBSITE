@@ -37,19 +37,26 @@ export function Accounts() {
   const { chapters, currentUser: me } = usePortal();
   const [q, setQ] = useState(""); const [role, setRole] = useState("");
   const { data, error, reload } = useLoad(`/api/admin/accounts?${new URLSearchParams({ ...(q ? { q } : {}), ...(role ? { role } : {}) })}`);
-  const [creds, setCreds] = useState(null); const [msg, setMsg] = useState({ err: "", ok: "" }); const [add, setAdd] = useState(false);
+  const [creds, setCreds] = useState(null); const [msg, setMsg] = useState({ err: "", ok: "" }); const [modalErr, setModalErr] = useState(""); const [add, setAdd] = useState(false);
   const districts = [...new Set(chapters.map((c) => c.district))];
-  const [f, setF] = useState({ role: "meghala", mobile: "", displayName: "", district: districts[0] || "", meghala: "", linkGroup: "" });
+  const [f, setF] = useState({ role: "meghala", mobile: "", displayName: "", district: districts[0] || "", meghala: "", linkGroup: "", linkMember: false });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const openAdd = () => {
+    setModalErr("");
+    setMsg({ err: "", ok: "" });
+    setF({ role: "meghala", mobile: "", displayName: "", district: districts[0] || "", meghala: chapters.find((c) => c.district === districts[0])?.meghala || "", linkGroup: "", linkMember: false });
+    setAdd(true);
+  };
   const create = async (e) => {
     e.preventDefault();
-    try { const r = await api("/api/admin/accounts", { method: "POST", body: f }); setCreds(r); setAdd(false); reload(); } catch (er) { setMsg({ err: er.message, ok: "" }); }
+    setModalErr("");
+    try { const r = await api("/api/admin/accounts", { method: "POST", body: f }); setCreds(r); setAdd(false); reload(); } catch (er) { setModalErr(er.message); }
   };
   const patch = async (a, body, ok) => { try { await api(`/api/admin/accounts/${a.id}`, { method: "PATCH", body }); setMsg({ err: "", ok }); reload(); } catch (e) { setMsg({ err: e.message, ok: "" }); } };
   const reset = async (a) => { if (!confirm(`Reset the password for ${a.display_name || a.login_id}?`)) return; try { setCreds(await api(`/api/admin/accounts/${a.id}/reset-password`, { method: "POST", body: {} })); } catch (e) { setMsg({ err: e.message, ok: "" }); } };
   const link = (a) => { const g = prompt("Link group name (accounts with the same name can switch between each other). Leave empty to unlink:", a.link_group || ""); if (g !== null) patch(a, { linkGroup: g }, "Link updated."); };
   return (
-    <Card title="Committee & staff logins" actions={<Btn kind="primary" onClick={() => setAdd(true)}>+ New committee login</Btn>}>
+    <Card title="Committee & staff logins" actions={<Btn kind="primary" onClick={openAdd}>+ New committee login</Btn>}>
       <Err>{error || msg.err}</Err><Ok>{msg.ok}</Ok>
       <div className="adm-filters"><input placeholder="Search name, phone, district…" value={q} onChange={(e) => setQ(e.target.value)} /><select value={role} onChange={(e) => setRole(e.target.value)}><option value="">All roles</option>{["meghala", "district", "state", "admin"].map((r) => <option key={r}>{r}</option>)}</select></div>
       <div className="adm-table-wrap"><table className="adm-table"><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Area</th><th>Last sign-in</th><th></th></tr></thead><tbody>
@@ -61,13 +68,18 @@ export function Accounts() {
       {add && (
         <Modal title="New committee login" onClose={() => setAdd(false)}>
           <form onSubmit={create}>
+            <Err>{modalErr}</Err>
             <div className="adm-grid2">
               <Field label="Role"><select value={f.role} onChange={set("role")}><option value="meghala">Meghala committee</option><option value="district">District committee</option><option value="state">State committee</option>{me.apiRole === "admin" && <option value="admin">System administrator</option>}</select></Field>
-              <Field label="Phone (login ID)"><input required inputMode="numeric" maxLength={10} value={f.mobile} onChange={set("mobile")} /></Field>
-              <Field label="Name shown in the system"><input required value={f.displayName} onChange={set("displayName")} placeholder="e.g. Perumbavoor Meghala" /></Field>
+              <Field label="Phone or Login ID" hint="10-digit phone OR custom ID (e.g. EKM-DIST)"><input required maxLength={32} placeholder="9876543210 or EKM-DIST" value={f.mobile} onChange={set("mobile")} /></Field>
+              <Field label="Name shown in the system"><input required value={f.displayName} onChange={set("displayName")} placeholder="e.g. Ernakulam District Committee" /></Field>
               {["district", "meghala"].includes(f.role) && <Field label="District"><select value={f.district} onChange={(e) => setF({ ...f, district: e.target.value, meghala: chapters.find((c) => c.district === e.target.value)?.meghala || "" })}>{districts.map((d) => <option key={d}>{d}</option>)}</select></Field>}
               {f.role === "meghala" && <Field label="Meghala"><select value={f.meghala || chapters.find((c) => c.district === f.district)?.meghala} onChange={set("meghala")}>{chapters.filter((c) => c.district === f.district).map((c) => <option key={c.meghala}>{c.meghala}</option>)}</select></Field>}
             </div>
+            <label className="ks-check-row" style={{ marginBottom: 10 }}>
+              <input type="checkbox" checked={!!f.linkMember} onChange={(e) => setF({ ...f, linkMember: e.target.checked })} />
+              <span>Phone already belongs to a member — auto-create a linked committee ID (e.g. DIST-9876543210) &amp; connect both accounts</span>
+            </label>
             <Field label="Link group (optional)" hint="Give a person's member login and committee login the same group name so they can switch between them."><input value={f.linkGroup} onChange={set("linkGroup")} /></Field>
             <Btn kind="primary" small={false} type="submit">Create</Btn>
           </form>

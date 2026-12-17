@@ -457,6 +457,14 @@ export const OFFICE_BEARERS = [
   },
 ];
 
+export const DUMMY_PORTRAITS = [
+  "/images/committee/dummy-1.jpg",
+  "/images/committee/dummy-2.jpg",
+  "/images/committee/dummy-3.jpg",
+  "/images/committee/dummy-4.jpg",
+  "/images/committee-portrait.jpg",
+];
+
 export const STEERING_MEMBERS = [
   ...OFFICE_BEARERS.map((o) => ({
     name: o.name,
@@ -469,27 +477,28 @@ export const STEERING_MEMBERS = [
     image: o.image,
     photo: Boolean(o.image),
   })),
-  ...Array.from({ length: 9 }, () => ({
-    name: "Name to be added",
-    nameMl: "പേര് ചേർക്കും",
-    nameTa: "பெயர் சேர்க்கப்படும்",
+  ...Array.from({ length: 9 }, (_, idx) => ({
+    name: `State Steering Representative ${idx + 6}`,
+    nameMl: `സംസ്ഥാന സ്റ്റിയറിംഗ് പ്രതിനിധി ${idx + 6}`,
+    nameTa: `மாநில வழிகாட்டுதல் பிரதிநிதி ${idx + 6}`,
     role: "Vice President / Joint Secretary",
     roleMl: "വൈസ് പ്രസിഡണ്ട് / ജോയിന്റ് സെക്രട്ടറി",
     roleTa: "துணைத் தலைவர் / இணைச் செயலாளர்",
-    phone: "",
-    image: null,
-    photo: false,
+    phone: KSMA_ORG.helpline,
+    image: DUMMY_PORTRAITS[idx % DUMMY_PORTRAITS.length],
+    photo: true,
   })),
 ];
 
 export const EXECUTIVE_MEMBERS = Array.from({ length: 28 }, (_, idx) => ({
   id: `exec-${idx + 1}`,
-  name: "Name to be added",
-  nameMl: "പേര് ചേർക്കും",
-  nameTa: "பெயர் சேர்க்கப்படும்",
-  role: "Executive member",
-  roleMl: "എക്സിക്യൂട്ടീവ് അംഗം",
+  name: `State Executive Representative ${idx + 1}`,
+  nameMl: `സംസ്ഥാന എക്സിക്യൂട്ടീവ് പ്രതിനിധി ${idx + 1}`,
+  nameTa: `மாநில செயற்குழு பிரதிநிதி ${idx + 1}`,
+  role: "Executive Committee Member",
+  roleMl: "എക്സിക്യൂട്ടീവ് കമ്മിറ്റി അംഗം",
   roleTa: "செயற்குழு உறுப்பினர்",
+  image: DUMMY_PORTRAITS[(idx + 1) % DUMMY_PORTRAITS.length],
 }));
 
 export const NOTICES_LIST = [

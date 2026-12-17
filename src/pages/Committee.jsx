@@ -23,6 +23,8 @@ import { PORTAL_AREAS, usePortal } from "../data/portalStore";
 import {
   KNOWN_UNIT_LEADERS,
   buildUnitShowcase,
+  getDistrictRepresentatives,
+  getMeghalaRepresentatives,
   getUnitDisplayName,
   useScope,
 } from "../data/unitScope";
@@ -38,9 +40,48 @@ const STATE_STATS = [
   { num: `${MEGHALA_COUNT}`, label: { en: "Meghala Units (14 Districts)", ml: "മേഖലാ യൂണിറ്റുകൾ (14 ജില്ലകൾ)", ta: "மேகலா பிரிவுகள் (14 மாவட்டங்கள்)" } },
 ];
 
+function RepresentativeCard({ m, lang, defaultBadge, onSelect }) {
+  return (
+    <article
+      className="ks-member-card"
+      style={{ cursor: "pointer" }}
+      onClick={() => onSelect(m)}
+    >
+      <div className="ks-member-photo">
+        {m.image ? (
+          <img src={m.image} alt={m.name} />
+        ) : (
+          <div className="ks-member-initials" aria-hidden="true">
+            {m.initials}
+          </div>
+        )}
+        <span className="ks-member-badge">{m.badge || defaultBadge}</span>
+      </div>
+      <div className="ks-member-info">
+        <strong>{lang === "ml" && m.nameMl ? m.nameMl : m.name}</strong>
+        <span>{lang === "ml" ? m.roleMl : lang === "ta" ? m.roleTa : m.role}</span>
+        <div className="ks-member-foot">
+          <span>
+            <MapPin size={12} /> {m.location}
+          </span>
+          {m.phone && (
+            <a
+              href={`tel:+91${m.phone.replace(/\s/g, "")}`}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Call ${m.name}`}
+            >
+              <Phone size={12} />
+            </a>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export default function Committee({ lang = "en" }) {
   const { users } = usePortal();
-  const { scope, setMeghala, setLevel } = useScope();
+  const { scope, setDistrict, setMeghala, setLevel } = useScope();
   const unit = buildUnitShowcase(scope, lang, users);
 
   const [openAccordions, setOpenAccordions] = useState({
@@ -144,7 +185,7 @@ export default function Committee({ lang = "en" }) {
         </div>
       </section>
 
-      {/* Active District or Meghala Highlight Section (when in District / Meghala Mode) */}
+      {/* Active Meghala (Taluk) & District Representatives ON TOP when selected */}
       {scope.level !== "state" && (
         <section className="ks-section ks-section-soft">
           <div className="ks-container">
@@ -154,60 +195,114 @@ export default function Committee({ lang = "en" }) {
                 <h2 className="ks-h2">
                   {tx(
                     lang,
-                    `${getUnitDisplayName(scope, lang)} Leadership`,
-                    `${getUnitDisplayName(scope, lang)} ഭാരവാഹികൾ`,
-                    `${getUnitDisplayName(scope, lang)} நிர்வாகிகள்`
+                    `${getUnitDisplayName(scope, lang)} Representatives`,
+                    `${getUnitDisplayName(scope, lang)} പ്രതിനിധികൾ`,
+                    `${getUnitDisplayName(scope, lang)} பிரதிநிதிகள்`
                   )}
                 </h2>
+                <p className="ks-sub">
+                  {scope.level === "meghala"
+                    ? tx(
+                        lang,
+                        `Elected Meghala / Taluk coordinators representing ${scope.meghala} under ${distName(lang, scope.district)}.`,
+                        `${distName(lang, scope.district)} ജില്ലയിലെ ${scope.meghala} മേഖലാ / താലൂക്ക് പ്രതിനിധികൾ.`,
+                        `${distName(lang, scope.district)} மாவட்ட ${scope.meghala} மேகலா / தாலுகா பிரதிநிதிகள்.`
+                      )
+                    : tx(
+                        lang,
+                        `District office bearers coordinating all ${unit.stats[0]?.value || ""} Meghala chapters in ${distName(lang, scope.district)}.`,
+                        `${distName(lang, scope.district)} ജില്ലയിലെ എല്ലാ മേഖലാ യൂണിറ്റുകളെയും ഏകോപിപ്പിക്കുന്ന ജില്ലാ ഭാരവാഹികൾ.`,
+                        `${distName(lang, scope.district)} மாவட்டத்தின் அனைத்து மேகலா பிரிவுகளையும் ஒருங்கிணைக்கும் மாவட்ட நிர்வாகிகள்.`
+                      )}
+                </p>
               </div>
-              <button
-                type="button"
-                className="ks-btn ks-btn-outline ks-btn-sm"
-                onClick={() => setLevel("state")}
-              >
-                {tx(lang, "Switch to State Committee", "സംസ്ഥാന കമ്മിറ്റി കാണുക", "மாநில குழுவுக்கு மாற்றவும்")}
-              </button>
+              <div className="ks-row-gap">
+                {scope.level === "meghala" && (
+                  <button
+                    type="button"
+                    className="ks-btn ks-btn-outline ks-btn-sm"
+                    onClick={() => setDistrict(scope.district, true)}
+                  >
+                    {distName(lang, scope.district)} {tx(lang, "District Reps", "ജില്ലാ പ്രതിനിധികൾ", "மாவட்டப் பிரதிநிதிகள்")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ks-btn ks-btn-outline ks-btn-sm"
+                  onClick={() => setLevel("state")}
+                >
+                  {tx(lang, "Switch to State Committee", "സംസ്ഥാന കമ്മിറ്റി കാണുക", "மாநில குழுவுக்கு மாற்றவும்")}
+                </button>
+              </div>
             </div>
 
             <div className="ks-committee-5">
               {unit.bearers.map((m) => (
-                <article
+                <RepresentativeCard
                   key={m.id}
-                  className="ks-member-card"
-                  style={{ cursor: "pointer" }}
-                  onClick={() => setSelectedOfficer(m)}
-                >
-                  <div className="ks-member-photo">
-                    {m.image ? (
-                      <img src={m.image} alt={m.name} />
-                    ) : (
-                      <div className="ks-member-initials" aria-hidden="true">
-                        {m.initials}
-                      </div>
-                    )}
-                    <span className="ks-member-badge">{m.badge}</span>
-                  </div>
-                  <div className="ks-member-info">
-                    <strong>{lang === "ml" && m.nameMl ? m.nameMl : m.name}</strong>
-                    <span>{lang === "ml" ? m.roleMl : lang === "ta" ? m.roleTa : m.role}</span>
-                    <div className="ks-member-foot">
-                      <span>
-                        <MapPin size={12} /> {m.location}
-                      </span>
-                      {m.phone && (
-                        <a
-                          href={`tel:+91${m.phone.replace(/\s/g, "")}`}
-                          onClick={(e) => e.stopPropagation()}
-                          aria-label={`Call ${m.name}`}
-                        >
-                          <Phone size={12} />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </article>
+                  m={m}
+                  lang={lang}
+                  defaultBadge={unit.unitBadge}
+                  onSelect={setSelectedOfficer}
+                />
               ))}
             </div>
+
+            {scope.level === "meghala" && (
+              <div style={{ marginTop: 34 }}>
+                <div className="ks-sec-head" style={{ marginBottom: 16 }}>
+                  <div>
+                    <span className="ks-eyebrow">
+                      {distName(lang, scope.district)} {tx(lang, "District Committee", "ജില്ലാ കമ്മിറ്റി", "மாவட்ட குழு")}
+                    </span>
+                    <h3 className="ks-h2" style={{ fontSize: 20 }}>
+                      {tx(
+                        lang,
+                        `${distName(lang, scope.district)} District Representatives`,
+                        `${distName(lang, scope.district)} ജില്ലാ പ്രതിനിധികൾ`,
+                        `${distName(lang, scope.district)} மாவட்டப் பிரதிநிதிகள்`
+                      )}
+                    </h3>
+                  </div>
+                </div>
+                <div className="ks-committee-5">
+                  {unit.districtReps.map((m) => (
+                    <RepresentativeCard
+                      key={m.id}
+                      m={m}
+                      lang={lang}
+                      defaultBadge={distName(lang, scope.district)}
+                      onSelect={setSelectedOfficer}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {scope.level === "district" && (
+              <div style={{ marginTop: 24 }}>
+                <p style={{ fontSize: 13, fontWeight: 700, color: "#0d3867", marginBottom: 10 }}>
+                  {tx(
+                    lang,
+                    `Select a Meghala / Taluk Unit in ${distName(lang, scope.district)} to view its local representatives:`,
+                    `${distName(lang, scope.district)} ജില്ലയിലെ മേഖലാ / താലൂക്ക് പ്രതിനിധികളെ കാണാൻ തിരഞ്ഞെടുക്കുക:`,
+                    `${distName(lang, scope.district)} மாவட்ட மேகலா / தாலுகா பிரதிநிதிகளைப் பார்க்க தேர்ந்தெடுக்கவும்:`
+                  )}
+                </p>
+                <div className="ks-pills" style={{ marginBottom: 0 }}>
+                  {(PORTAL_AREAS[scope.district] || []).map((area) => (
+                    <button
+                      key={area}
+                      type="button"
+                      className="ks-pill"
+                      onClick={() => setMeghala(area, scope.district)}
+                    >
+                      <Building2 size={12} /> {area}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -234,41 +329,13 @@ export default function Committee({ lang = "en" }) {
 
           <div className="ks-committee-5">
             {OFFICE_BEARERS.map((m) => (
-              <article
+              <RepresentativeCard
                 key={m.id}
-                className="ks-member-card"
-                style={{ cursor: "pointer" }}
-                onClick={() => setSelectedOfficer(m)}
-              >
-                <div className="ks-member-photo">
-                  {m.image ? (
-                    <img src={m.image} alt={m.name} />
-                  ) : (
-                    <div className="ks-member-initials" aria-hidden="true">
-                      {m.initials}
-                    </div>
-                  )}
-                  <span className="ks-member-badge">{tx(lang, m.badge, "സംസ്ഥാനം", "மாநிலம்")}</span>
-                </div>
-                <div className="ks-member-info">
-                  <strong>{lang === "ml" && m.nameMl ? m.nameMl : m.name}</strong>
-                  <span>{lang === "ml" ? m.roleMl : lang === "ta" ? m.roleTa : m.role}</span>
-                  <div className="ks-member-foot">
-                    <span>
-                      <MapPin size={12} /> {m.location}
-                    </span>
-                    {m.phone && (
-                      <a
-                        href={`tel:+91${m.phone.replace(/\s/g, "")}`}
-                        onClick={(e) => e.stopPropagation()}
-                        aria-label={`Call ${m.name}`}
-                      >
-                        <Phone size={12} />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </article>
+                m={m}
+                lang={lang}
+                defaultBadge={tx(lang, m.badge, "സംസ്ഥാനം", "மாநிலம்")}
+                onSelect={setSelectedOfficer}
+              />
             ))}
           </div>
         </div>
@@ -366,9 +433,13 @@ export default function Committee({ lang = "en" }) {
                   <div className="ks-roster-4">
                     {EXECUTIVE_MEMBERS.map((m) => (
                       <div key={m.id} className="ks-roster-item">
-                        <span className="ks-avatar-ph">
-                          <Users size={14} />
-                        </span>
+                        {m.image ? (
+                          <img src={m.image} alt={m.name} />
+                        ) : (
+                          <span className="ks-avatar-ph">
+                            <Users size={14} />
+                          </span>
+                        )}
                         <div>
                           <strong>
                             {lang === "ml" ? m.nameMl : lang === "ta" ? m.nameTa : m.name}
@@ -394,7 +465,7 @@ export default function Committee({ lang = "en" }) {
             <div>
               <span className="ks-eyebrow green">
                 <MapPin size={12} />{" "}
-                {tx(lang, "14 Districts · 76 Meghalas", "14 ജില്ലകൾ · 76 മേഖലകൾ", "14 மாவட்டங்கள் · 76 மேகலாக்கள்")}
+                {tx(lang, `14 Districts · ${MEGHALA_COUNT} Meghalas`, `14 ജില്ലകൾ · ${MEGHALA_COUNT} മേഖലകൾ`, `14 மாவட்டங்கள் · ${MEGHALA_COUNT} மேகலாக்கள்`)}
               </span>
               <h2 className="ks-h2">
                 {tx(
@@ -535,11 +606,7 @@ export default function Committee({ lang = "en" }) {
                   );
                 });
 
-                const districtRoles = [
-                  { role: tx(lang, "District President", "ജില്ലാ പ്രസിഡണ്ട്", "மாவட்டத் தலைவர்"), code: "DP" },
-                  { role: tx(lang, "District Secretary", "ജില്ലാ സെക്രട്ടറി", "மாவட்டச் செயலாளர்"), code: "DS" },
-                  { role: tx(lang, "District Treasurer", "ജില്ലാ ട്രഷറർ", "மாவட்டப் பொருளாளர்"), code: "DT" },
-                ];
+                const distReps = getDistrictRepresentatives(dist, lang).slice(0, 4);
 
                 return (
                   <article key={dist} className="ks-dist-block">
@@ -563,13 +630,18 @@ export default function Committee({ lang = "en" }) {
                     </div>
 
                     <div className="ks-roster-4" style={{ marginBottom: 18 }}>
-                      {districtRoles.map((dr) => (
-                        <div key={dr.code} className="ks-roster-item">
-                          <span className="ks-avatar-ph">{dist.slice(0, 2).toUpperCase()}</span>
+                      {distReps.map((dr) => (
+                        <div
+                          key={dr.id}
+                          className="ks-roster-item"
+                          style={{ cursor: "pointer" }}
+                          onClick={() => setSelectedOfficer(dr)}
+                        >
+                          <img src={dr.image} alt={dr.name} />
                           <div>
-                            <strong>{dr.role}</strong>
-                            <small>{tx(lang, "Committee member details to be confirmed", "കമ്മിറ്റി അംഗങ്ങളുടെ വിവരങ്ങൾ സ്ഥിരീകരിക്കാനുണ്ട്", "குழு உறுப்பினர் விவரங்கள் உறுதிப்படுத்தப்பட வேண்டும்")}</small>
-                            <span>{distName(lang, dist)}</span>
+                            <strong>{lang === "ml" && dr.nameMl ? dr.nameMl : dr.name}</strong>
+                            <small>{lang === "ml" ? dr.roleMl : lang === "ta" ? dr.roleTa : dr.role}</small>
+                            <span>{dr.location}</span>
                           </div>
                         </div>
                       ))}
@@ -599,6 +671,7 @@ export default function Committee({ lang = "en" }) {
                     <div className="ks-roster-4">
                       {visibleUnits.map((uName) => {
                         const known = KNOWN_UNIT_LEADERS[`${dist}::${uName}`];
+                        const unitRep = getMeghalaRepresentatives(dist, uName, lang)[0];
                         const isActiveUnit =
                           scope.level === "meghala" &&
                           scope.district === dist &&
@@ -611,13 +684,7 @@ export default function Committee({ lang = "en" }) {
                             onClick={() => setMeghala(uName, dist)}
                             title={tx(lang, "Switch website to this Meghala showcase", "ഈ മേഖലാ മോഡിലേക്ക് മാറുക", "இந்த மேகலா நிலைக்கு மாறவும்")}
                           >
-                            {known?.image ? (
-                              <img src={known.image} alt={known.name} />
-                            ) : (
-                              <span className="ks-avatar-ph">
-                                {uName.slice(0, 2).toUpperCase()}
-                              </span>
-                            )}
+                            <img src={known?.image || unitRep?.image} alt={known?.name || uName} />
                             <div>
                               <strong>
                                 {uName} {tx(lang, "Meghala", "മേഖല", "மேகலா")}
@@ -627,17 +694,16 @@ export default function Committee({ lang = "en" }) {
                                   ? lang === "ml" && known.nameMl
                                     ? known.nameMl
                                     : known.name
-                                  : tx(
-                                      lang,
-                                      "Tap to view Meghala showcase",
-                                      "മേഖലാ പ്രദർശനം കാണാൻ ക്ലിക്ക് ചെയ്യുക",
-                                      "மேகலா காட்சியைப் பார்க்க கிளிக் செய்யவும்"
-                                    )}
+                                  : lang === "ml"
+                                  ? unitRep?.roleMl
+                                  : lang === "ta"
+                                  ? unitRep?.roleTa
+                                  : unitRep?.role}
                               </small>
                               <span>
                                 {known
                                   ? pickLang(lang, known.role)
-                                  : `${distName(lang, dist)} · ${tx(lang, "Active Unit", "സജീവ യൂണിറ്റ്", "செயலில் உள்ள பிரிவு")}`}
+                                  : `${distName(lang, dist)} · ${tx(lang, "View Taluk / Unit", "മേഖലാ വിവരങ്ങൾ", "பிரிவு விவரங்கள்")}`}
                               </span>
                             </div>
                           </div>

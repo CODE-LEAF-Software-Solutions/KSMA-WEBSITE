@@ -207,6 +207,18 @@ await t("stats + export are scoped", async () => {
   const s = (await distC.get("/api/stats")).data; assert.equal(s.groupLabel, "meghala"); assert.ok(s.total >= 351);
   const csv = await stateC.req("GET", "/api/members/export?district=Kottayam"); assert.match(csv.data, /Seed Member/);
 });
+await t("committee logins support custom IDs and linking to existing member phones", async () => {
+  const rCustom = await admin.post("/api/admin/accounts", { role: "district", mobile: "ekm-dist-1", district: "Ernakulam", displayName: "EKM Dist Custom" });
+  assert.equal(rCustom.status, 201); assert.equal(rCustom.data.loginId, "EKM-DIST-1");
+  const kCustom = await login("ekm-dist-1", rCustom.data.tempPassword);
+  assert.equal((await kCustom.get("/api/auth/me")).data.user.district, "Ernakulam");
+  // Existing member phone 9876543210 is already in accounts -> fails clearly without linkMember, succeeds with linkMember
+  assert.equal((await admin.post("/api/admin/accounts", { role: "district", mobile: "9876543210", district: "Ernakulam", displayName: "Linked Dist" })).status, 409);
+  const rLinked = await admin.post("/api/admin/accounts", { role: "district", mobile: "9876543210", district: "Ernakulam", displayName: "Linked Dist", linkMember: true });
+  assert.equal(rLinked.status, 201); assert.equal(rLinked.data.loginId, "DIST-9876543210"); assert.equal(rLinked.data.linked, true);
+  assert.equal((await applicant.get("/api/auth/me")).data.user.linked.length, 1);
+  assert.equal((await applicant.post("/api/auth/switch", { accountId: rLinked.data.id })).data.user.role, "district");
+});
 await t("cross-origin writes rejected", async () => { const r = await worker.fetch(new Request("https://ksma.test/api/auth/logout", { method: "POST", headers: { origin: "https://evil.example" } }), env); assert.equal(r.status, 403); });
 console.log(`\n${pass} checks passed`);
 
