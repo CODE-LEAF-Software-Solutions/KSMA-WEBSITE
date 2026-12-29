@@ -59,7 +59,7 @@ export default function Admin() {
     <div className="ks-page">
       <section className="ks-section ks-top-compact">
         <div className="ks-container">
-          <div className="ks-portal-hero ks-no-print" style={{ marginBottom: 18 }}>
+          <div className="ks-portal-hero ks-portal-hero-compact ks-no-print" style={{ marginBottom: 14 }}>
             <div className="ks-portal-hero-left"><div><div className="ks-portal-badges"><span className="ks-portal-role">KSMA CONSOLE</span></div><h1>{currentUser.name}</h1><p>{roleName}</p></div></div>
             <div className="ks-portal-hero-actions">
               {currentUser.memberId && (

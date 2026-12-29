@@ -1,7 +1,7 @@
-.adm-wrap{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:start}
-.adm-side{position:sticky;top:90px;background:#fff;border:1px solid #e1e8f0;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 110px);overflow:auto}
-.adm-side h6{margin:12px 10px 4px;font-size:11px;letter-spacing:.08em;color:#6b7d92;text-transform:uppercase}
-.adm-side a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-radius:9px;color:#17304f;text-decoration:none;font-size:14px;font-weight:600}
+.adm-wrap{display:grid;grid-template-columns:230px 1fr;gap:20px;align-items:start}
+.adm-side{position:sticky;top:calc(var(--ks-header-h, 112px) + 12px);background:#fff;border:1px solid #e1e8f0;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:2px;max-height:calc(100dvh - var(--ks-header-h, 112px) - 24px);overflow:auto}
+.adm-side h6{margin:9px 10px 3px;font-size:10.5px;letter-spacing:.08em;color:#6b7d92;text-transform:uppercase}
+.adm-side a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 11px;border-radius:8px;color:#17304f;text-decoration:none;font-size:13.5px;font-weight:600}
 .adm-side a:hover{background:#f0f5fb}
 .adm-side a.active{background:#0d3867;color:#fff}
 .adm-badge{background:#e63946;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;font-weight:700}
@@ -22,8 +22,8 @@
 .adm-kpi strong{display:block;font-size:26px;color:#0d3867}
 .adm-kpi span{font-size:12.5px;color:#526478}
 .adm-kpi.warn strong{color:#c2410c}
-.adm-modal-bg{position:fixed;inset:0;background:rgba(10,25,45,.55);display:flex;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto;z-index:1000}
-.adm-modal{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:640px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.adm-modal-bg{position:fixed;inset:0;background:rgba(10,25,45,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px 14px;overflow:auto;z-index:1200}
+.adm-modal{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:640px;max-height:calc(100dvh - 40px);overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .adm-pre{background:#f3f6fa;border-radius:10px;padding:14px;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:14px}
 .adm-nophoto{display:inline-flex;align-items:center;justify-content:center;background:#e6edf5;color:#0d3867;border-radius:8px;font-weight:700}
 .adm-detail{display:grid;grid-template-columns:120px 1fr;gap:16px}

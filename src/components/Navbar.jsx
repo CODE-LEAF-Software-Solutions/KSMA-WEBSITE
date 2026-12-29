@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { NavLink, Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { NavLink, Link, useLocation } from "react-router-dom";
 import {
   Building2,
   HelpCircle,
@@ -31,14 +31,34 @@ const NAV_LINKS = [
 export default function Navbar({ lang, setLang, onOpenHelp }) {
   const { currentUser } = usePortal();
   const { scope, setLevel, setDistrict, setMeghala } = useScope();
+  const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const headerRef = useRef(null);
+  const isConsoleRoute = /^\/(admin|portal|verify)(\/|$)/.test(pathname);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof window === "undefined") return;
+    const syncHeight = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty("--ks-header-h", `${h}px`);
+    };
+    syncHeight();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncHeight) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", syncHeight);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", syncHeight);
+    };
+  }, [pathname, scope.level, scope.district, scope.meghala, lang, mobileOpen, isConsoleRoute]);
 
   const meghalaList = PORTAL_AREAS[scope.district] || [];
   const meghalaCount = Object.values(PORTAL_AREAS).reduce((n, l) => n + l.length, 0);
   const activeUnitText = getUnitDisplayName(scope, lang);
 
   return (
-    <header className="ks-header">
+    <header className="ks-header" ref={headerRef}>
       {/* Brand bar — KSMA Logo + Helpline + How It Works + Language Switcher */}
       <div className="ks-brandbar">
         <div className="ks-container ks-brandbar-in">
@@ -169,8 +189,9 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
         </div>
       </nav>
 
-      {/* Interactive Unit Level Switcher Bar (State / District / Meghala) */}
-      <div className="ks-scope-bar">
+      {/* Interactive Unit Level Switcher Bar (State / District / Meghala) — shown on public pages */}
+      {!isConsoleRoute && (
+        <div className="ks-scope-bar">
         <div className="ks-container ks-scope-bar-in">
           <div className="ks-scope-modes" role="group" aria-label={tx(lang, "Unit showcase level", "തലം തിരഞ്ഞെടുക്കുക", "பிரிவு நிலை")}>
             <button
@@ -252,6 +273,7 @@ export default function Navbar({ lang, setLang, onOpenHelp }) {
           </div>
         </div>
       </div>
+      )}
     </header>
   );
 }

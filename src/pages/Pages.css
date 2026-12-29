@@ -1,5 +1,5 @@
 .ks-top-compact {
-  padding-top: 38px;
+  padding-top: clamp(16px, 2.5vh, 28px);
 }
 
 .ks-muted-note {
@@ -64,13 +64,7 @@
   --hy: 0px;
 }
 
-@media (min-width: 1025px) and (min-height: 620px) {
-  .ks-hero {
-    min-height: calc(100dvh - 196px);
-    display: flex;
-    align-items: center;
-  }
-}
+/* Base desktop hero height is dynamically matched below in the responsive v10 rules. */
 
 .ks-hero-backdrop {
   position: absolute;
@@ -3456,58 +3450,27 @@
   }
 }
 
-/* ---- v7: clean, well-arranged hero ---- */
-@media (min-width: 1025px) and (min-height: 620px) { .ks-hero { min-height: calc(100dvh - 150px); } }
-.ks-hero-scrim { background: linear-gradient(270deg, rgba(255, 250, 240, 0.35) 0%, rgba(255, 250, 240, 0.08) 45%, transparent 70%); }
-.ks-hero-inner { justify-content: flex-end; }
-.ks-hero-copy {
-  width: min(540px, 100%); align-items: flex-start; text-align: left;
-  background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 26px; padding: 30px 32px 26px;
-  box-shadow: 0 24px 60px rgba(10, 37, 66, 0.2);
-}
-.ks-hero-unit-pill { font-size: 12px; padding: 6px 14px; box-shadow: none; border: 1px solid #cfe3d6; background: #eaf6ee; }
-.ks-hero-copy .ks-h1 { font-size: clamp(30px, 3.5vw, 46px); line-height: 1.08; letter-spacing: -0.025em; margin: 14px 0 0; text-shadow: none; }
-.ks-hero-tagline { font-size: 15px; line-height: 1.5; color: #334155; margin-top: 10px; }
-.ks-hero-circles { grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 22px; padding-top: 20px; border-top: 1px solid #e3eaf3; }
-.ks-hero-circle { width: 54px; height: 54px; box-shadow: 0 6px 16px rgba(10, 37, 66, 0.12); background: #f3f7fc; border-color: #e3eaf3; }
-.ks-hero-circle-item strong { font-size: 12px; }
-.ks-hero-actions { justify-content: flex-start; margin-top: 22px; gap: 10px; }
-.ks-hero-actions .ks-btn { padding: 12px 22px; font-size: 14.5px; box-shadow: none; }
-.ks-hero-actions .ks-btn-primary { box-shadow: 0 8px 20px rgba(13, 56, 103, 0.25); }
-.ks-hero-footnote { margin-top: 16px; font-size: 12px; font-weight: 600; color: #64748b; }
-@media (max-width: 900px) {
-  .ks-hero-copy { width: calc(100% - 28px); margin: -34px auto 0; padding: 22px 20px 20px; border-radius: 22px; position: relative; z-index: 3; }
-  .ks-hero-copy .ks-h1 { font-size: clamp(27px, 7.6vw, 36px); }
-  .ks-hero-inner { padding-top: 0; }
-  .ks-hero-circles { gap: 6px; }
-  .ks-hero-circle { width: 48px; height: 48px; }
-  .ks-hero-circle-item strong { font-size: 11px; }
-  .ks-hero-actions .ks-btn { flex: 1 1 140px; justify-content: center; }
-}
-
-/* ---- v8: phone hero: no box, no duplicate pillars (the About section follows right below) ---- */
-@media (max-width: 900px) {
-  .ks-hero-copy { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; box-shadow: none; border-radius: 0; width: 100%; margin: 0; padding: 16px 2px 8px; }
-  .ks-hero-circles { display: none; }
-  .ks-hero-actions { margin-top: 18px; }
-}
-
-/* ---- v9 DESKTOP: no box; text sits on the left over the soft open part of the photo ---- */
+/* ---- v10: accurate viewport-fit hero (desktop & mobile) + compact console header ---- */
 @media (min-width: 901px) {
+  .ks-hero {
+    min-height: max(360px, calc(100dvh - var(--ks-header-h, 150px) - var(--ks-ticker-h, 36px)));
+    display: flex;
+    align-items: center;
+    padding: clamp(20px, 3vh, 38px) 0;
+  }
   .ks-hero-inner { justify-content: flex-start; }
   .ks-hero-copy { width: min(560px, 100%); align-items: flex-start; text-align: left; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; }
   .ks-hero-circles { display: none; }
   .ks-hero-actions { justify-content: flex-start; }
   .ks-hero-scrim { background: linear-gradient(90deg, rgba(255, 253, 249, 0.94) 0%, rgba(255, 252, 246, 0.84) 36%, rgba(255, 252, 246, 0.3) 60%, transparent 80%); }
-  .ks-hero-backdrop img { object-position: center; }
+  .ks-hero-backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 }
 
-/* ---- v9 PHONE: the photo fills the first screen; text sits on a dark fade at the bottom ---- */
+/* ---- PHONE: hero image fills compact 65dvh screen; text sits cleanly over bottom scrim ---- */
 @media (max-width: 900px) {
-  .ks-hero { display: flex; flex-direction: column; justify-content: flex-end; padding: 0; min-height: max(420px, calc(100svh - 215px)); background: #0b2a4a; border-bottom: 0; }
+  .ks-hero { display: flex; flex-direction: column; justify-content: flex-end; padding: 0; min-height: clamp(390px, 65dvh, 540px); background: #0b2a4a; border-bottom: 0; }
   .ks-hero-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; order: 0; transform: none; }
-  .ks-hero-backdrop img { height: 100%; object-position: 62% center; animation: none; }
+  .ks-hero-backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: center; animation: none; }
   .ks-hero-sunbeam { display: none; }
   .ks-hero-scrim { display: block; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(8, 28, 52, 0) 28%, rgba(8, 28, 52, 0.55) 58%, rgba(8, 28, 52, 0.92) 100%); }
   .ks-hero-inner { order: 0; position: relative; z-index: 2; padding: 0 16px 22px; justify-content: flex-start; }
@@ -3519,4 +3482,12 @@
   .ks-hero-actions { margin-top: 16px; }
   .ks-hero-actions .ks-btn-primary { background: #ffffff; color: var(--navy-900); border-color: #ffffff; box-shadow: none; }
   .ks-hero-actions .ks-btn-outline { background: rgba(255, 255, 255, 0.12); color: #ffffff; border: 1.5px solid rgba(255, 255, 255, 0.75); }
+}
+
+.ks-portal-hero.ks-portal-hero-compact {
+  padding: 16px 22px;
+  gap: 14px;
+}
+.ks-portal-hero.ks-portal-hero-compact h1 {
+  font-size: clamp(18px, 2vw, 24px);
 }

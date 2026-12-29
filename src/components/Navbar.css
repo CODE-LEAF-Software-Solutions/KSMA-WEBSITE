@@ -516,7 +516,7 @@
 
 /* ---- Clean responsive navbar (Aakrikada removed; single language control; zero overlap on all viewports) ---- */
 .ks-brandbar-in {
-  padding: 9px 0;
+  padding: 6px 0;
   gap: 12px;
   flex-wrap: wrap;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -57,6 +57,25 @@ export default function Home({ lang }) {
   const [selectedOfficer, setSelectedOfficer] = useState(null);
   const [grievanceDone, setGrievanceDone] = useState(false);
   const [grievanceError, setGrievanceError] = useState("");
+  const tickerRef = useRef(null);
+
+  useEffect(() => {
+    const el = tickerRef.current;
+    if (!el || typeof window === "undefined") return;
+    const syncTicker = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--ks-ticker-h", `${h}px`);
+    };
+    syncTicker();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncTicker) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", syncTicker);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", syncTicker);
+      document.documentElement.style.setProperty("--ks-ticker-h", "0px");
+    };
+  }, []);
   const [grievance, setGrievance] = useState({
     name: "",
     phone: "",
@@ -117,7 +136,7 @@ export default function Home({ lang }) {
   return (
     <div className="ks-page">
       {/* NOTICES TICKER */}
-      <div className="ks-ticker">
+      <div className="ks-ticker" ref={tickerRef}>
         <div className="ks-container ks-ticker-in">
           <span className="ks-ticker-badge">
             <span className="ks-ticker-dot" aria-hidden="true" />
